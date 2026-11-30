@@ -14,6 +14,14 @@ class DesktopContractTests(unittest.TestCase):
         self.assertIn('self._cli("init")', source)
         self.assertNotIn("shell=True", source)
 
+    def test_local_storage_operations_are_present_and_guarded(self):
+        source = Path("src/node_core_os/desktop.py").read_text(encoding="utf-8")
+        self.assertIn("def create_local_file", source)
+        self.assertIn("def open_local_file", source)
+        self.assertIn("def delete_local_file", source)
+        self.assertIn('target.open("x"', source)
+        self.assertIn("Symbolic links are not accepted", source)
+
     def test_legacy_modules_are_not_claimed_as_available(self):
         source = Path("src/node_core_os/desktop.py").read_text(encoding="utf-8")
         self.assertIn("have not yet", source)
