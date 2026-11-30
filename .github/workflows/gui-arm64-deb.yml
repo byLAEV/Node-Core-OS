@@ -43,8 +43,12 @@ jobs:
           PYTHONPATH="$GITHUB_WORKSPACE" python3 - <<'PY'
           import tkinter
           from node_core.runtime import NodeRuntime
-          from packaging.gui.gui import NodeCoreGUI
-          print("Tkinter and NodeRuntime imports: OK")
+          import importlib.util
+          spec = importlib.util.spec_from_file_location("node_core_gui_smoke", "packaging/gui/gui.py")
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          assert hasattr(module, "NodeCoreGUI")
+          print("Tkinter, NodeRuntime and GUI module imports: OK")
           PY
           python3 - <<'PY'
           from pathlib import Path
