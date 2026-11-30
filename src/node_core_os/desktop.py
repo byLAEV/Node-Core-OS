@@ -97,8 +97,14 @@ class NodeCoreDesktop(tk.Tk):
         ttk.Button(buttons, text="Check Kubo", command=self.check_kubo).pack(side="left")
         ttk.Button(buttons, text="Start daemon", command=self.start_kubo).pack(side="left", padx=8)
         ttk.Button(buttons, text="Stop daemon", command=self.stop_kubo).pack(side="left")
-        ttk.Label(self.kubo, text="Kubo is an optional external dependency. This GUI does not download or install it.",
+        ttk.Label(self.kubo, text="Kubo is optional. Publishing a file is an explicit operation and requires confirmation.",
                   wraplength=850).pack(anchor="w", pady=10)
+        content_actions = ttk.Frame(self.kubo)
+        content_actions.pack(fill="x")
+        ttk.Button(content_actions, text="Add local file to IPFS", command=self.add_to_ipfs).pack(side="left")
+        ttk.Button(content_actions, text="Retrieve CID", command=self.retrieve_from_ipfs).pack(side="left", padx=8)
+        ttk.Button(content_actions, text="Pin CID", command=lambda: self.change_pin(True)).pack(side="left")
+        ttk.Button(content_actions, text="Unpin CID", command=lambda: self.change_pin(False)).pack(side="left", padx=8)
 
     def _build_network(self) -> None:
         ttk.Label(self.network, text="Network diagnostics", style="Title.TLabel").pack(anchor="w")
@@ -245,6 +251,102 @@ class NodeCoreDesktop(tk.Tk):
         else:
             lines.append("Not initialized. Use Dashboard → Initialize local data.")
         self._set_text(self.storage_text, "\n".join(lines))
+
+
+    def _kubo_executable(self) -> str | None:
+        return shutil.which("ipfs") or shutil.which("kubo")
+
+    @staticmethod
+    def _valid_cid(cid: str) -> bool:
+        import re
+        return bool(re.fullmatch(r"(?:Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{20,})", cid.strip()))
+
+    def add_to_ipfs(self) -> None:
+        executable = self._kubo_executable()
+        if not executable:
+            messagebox.showerror("Kubo", "Kubo CLI not found.")
+            return
+        selected = filedialog.askopenfilename(initialdir=self._storage_root(), title="Select file to publish")
+        if not selected:
+            return
+        try:
+            path = self._safe_storage_file(selected)
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("IPFS", str(exc))
+            return
+        warning = ("This sends the selected file to the configured Kubo node. "
+                   "Anyone with its CID may retrieve it. Continue?\\n\\n" + str(path))
+        if not messagebox.askyesno("Publish to IPFS", warning):
+            return
+        def work() -> None:
+            try:
+                result = subprocess.run([executable, "add", "-Q", str(path)],
+                                        capture_output=True, text=True, timeout=180, check=True)
+                cid = result.stdout.strip().splitlines()[-1]
+                self.after(0, lambda: self._set_text(
+                    self.kubo_output, "Published file: " + str(path) + "\\nCID: " + cid))
+            except (OSError, subprocess.SubprocessError, IndexError) as exc:
+                self.after(0, lambda: messagebox.showerror("IPFS add failed", str(exc)))
+        threading.Thread(target=work, daemon=True).start()
+
+    def retrieve_from_ipfs(self) -> None:
+        executable = self._kubo_executable()
+        if not executable:
+            messagebox.showerror("Kubo", "Kubo CLI not found.")
+            return
+        cid = simpledialog.askstring("Retrieve CID", "Enter CID:", parent=self)
+        if not cid:
+            return
+        if not self._valid_cid(cid):
+            messagebox.showerror("CID", "CID format not recognized.")
+            return
+        destination = filedialog.asksaveasfilename(initialdir=self._storage_root(), title="Save retrieved content")
+        if not destination:
+            return
+        target = Path(destination)
+        if target.exists():
+            messagebox.showerror("Retrieve CID", "Refusing to overwrite an existing file.")
+            return
+        if not messagebox.askyesno("Retrieve CID", "Retrieve this content from IPFS and save it locally?"):
+            return
+        def work() -> None:
+            temporary = target.with_name(target.name + ".node-core-os-tmp")
+            try:
+                result = subprocess.run([executable, "cat", cid.strip()],
+                                        capture_output=True, timeout=180, check=True)
+                with temporary.open("xb") as stream:
+                    stream.write(result.stdout)
+                temporary.replace(target)
+                self.after(0, lambda: self._set_text(
+                    self.kubo_output, "CID: " + cid + "\\nSaved: " + str(target)))
+            except (OSError, subprocess.SubprocessError) as exc:
+                temporary.unlink(missing_ok=True)
+                self.after(0, lambda: messagebox.showerror("IPFS retrieval failed", str(exc)))
+        threading.Thread(target=work, daemon=True).start()
+
+    def change_pin(self, pin: bool) -> None:
+        executable = self._kubo_executable()
+        if not executable:
+            messagebox.showerror("Kubo", "Kubo CLI not found.")
+            return
+        cid = simpledialog.askstring("Pin CID" if pin else "Unpin CID", "Enter CID:", parent=self)
+        if not cid:
+            return
+        if not self._valid_cid(cid):
+            messagebox.showerror("CID", "CID format not recognized.")
+            return
+        action = "add" if pin else "rm"
+        if not messagebox.askyesno("Confirm", ("Pin " if pin else "Unpin ") + cid + "?"):
+            return
+        def work() -> None:
+            try:
+                result = subprocess.run([executable, "pin", action, cid.strip()],
+                                        capture_output=True, text=True, timeout=120, check=True)
+                self.after(0, lambda: self._set_text(
+                    self.kubo_output, result.stdout or result.stderr or "Completed."))
+            except (OSError, subprocess.SubprocessError) as exc:
+                self.after(0, lambda: messagebox.showerror("IPFS pin operation failed", str(exc)))
+        threading.Thread(target=work, daemon=True).start()
 
     def check_kubo(self) -> None:
         executable = shutil.which("ipfs") or shutil.which("kubo")
