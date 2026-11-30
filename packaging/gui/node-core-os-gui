@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+if [ "$(id -u)" -eq 0 ]; then
+    printf '%s\n' "Node Core OS GUI is user-only. Launch it as your normal user, without sudo." >&2
+    exit 1
+fi
+exec python3 /usr/lib/node-core-os-gui/gui.py "$@"
