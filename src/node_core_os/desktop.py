@@ -126,6 +126,62 @@ class NodeCoreDesktop(tk.Tk):
         )
         self.bios_text.configure(state="disabled")
 
+
+
+    def _storage_root(self):
+        root = APP_DIR / "storage"
+        root.mkdir(parents=True, exist_ok=True)
+        return root.resolve()
+
+    def _safe_storage_file(self, value):
+        root = self._storage_root()
+        path = Path(value)
+        if path.is_symlink():
+            raise ValueError("Symbolic links are not accepted.")
+        resolved = path.resolve()
+        if root not in resolved.parents or not resolved.is_file():
+            raise ValueError("Select a regular file inside Node Core OS local storage.")
+        return resolved
+
+    def create_local_file(self):
+        name = simpledialog.askstring("Create local file", "File name:", parent=self)
+        if not name:
+            return
+        if Path(name).name != name or name in {".", ".."}:
+            messagebox.showerror("Invalid name", "Use a simple file name.")
+            return
+        target = self._storage_root() / name
+        try:
+            with target.open("x", encoding="utf-8"):
+                pass
+            self.refresh_storage()
+        except FileExistsError:
+            messagebox.showerror("Local storage", "File already exists; no overwrite performed.")
+        except OSError as exc:
+            messagebox.showerror("Local storage", str(exc))
+
+    def open_local_file(self):
+        selected = filedialog.askopenfilename(initialdir=self._storage_root())
+        if not selected:
+            return
+        try:
+            path = self._safe_storage_file(selected)
+            self._set_text(self.storage_text, "File: " + str(path) + "\\n\\n" + path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, ValueError) as exc:
+            messagebox.showerror("Local storage", str(exc))
+
+    def delete_local_file(self):
+        selected = filedialog.askopenfilename(initialdir=self._storage_root())
+        if not selected:
+            return
+        try:
+            path = self._safe_storage_file(selected)
+            if messagebox.askyesno("Delete local file", "Permanently delete " + str(path) + "?"):
+                path.unlink()
+                self.refresh_storage()
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("Local storage", str(exc))
+
     def _cli(self, *args: str) -> subprocess.CompletedProcess[str]:
         executable = shutil.which("node-core-os")
         if executable:
