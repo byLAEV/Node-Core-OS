@@ -1,119 +1,164 @@
 #!/usr/bin/env python3
-"""Node Core OS 1.5.6 graphical desktop launcher.
-
-The GUI is a user-session frontend. It never invokes sudo, su, apt, or dpkg.
-The full, existing BIOS/menu remains available in its original terminal UI.
-"""
+"""Node Core OS 1.5.6 native desktop control panel. User session only."""
 from __future__ import annotations
 import os
-from pathlib import Path
-import shutil
-import subprocess
+import threading
 import tkinter as tk
-from tkinter import messagebox, ttk
-
-APP_ROOT = Path("/opt/node-core-os-gui/app")
-MAIN = APP_ROOT / "main.py"
-DATA = Path.home() / ".node-core"
-IPFS = DATA / "ipfs"
-STORAGE = DATA / "storage"
+from tkinter import ttk, messagebox
+from pathlib import Path
+from node_core.runtime import NodeRuntime
 
 class NodeCoreGUI(tk.Tk):
     def __init__(self):
+        if os.geteuid() == 0:
+            raise SystemExit("Node Core OS GUI is user-only; do not run as root.")
         super().__init__()
         self.title("Node Core OS 1.5.6 · byLAEV")
-        self.geometry("760x560")
-        self.minsize(620, 460)
-        self.configure(bg="#101820")
-        style = ttk.Style(self)
-        style.theme_use("clam")
-        style.configure("TFrame", background="#101820")
-        style.configure("TLabel", background="#101820", foreground="#e8f0f7")
-        style.configure("Title.TLabel", font=("Sans", 22, "bold"), foreground="#8dceff")
-        style.configure("TButton", padding=9)
-        root = ttk.Frame(self, padding=22)
-        root.pack(fill="both", expand=True)
-        ttk.Label(root, text="NODE CORE OS", style="Title.TLabel").pack(anchor="w")
-        ttk.Label(root, text="byLAEV · Desktop interface · Version 1.5.6").pack(anchor="w", pady=(2, 18))
-        self.status = tk.Text(root, height=11, bg="#17232e", fg="#d9e7f2",
-                              insertbackground="white", relief="flat", wrap="word")
-        self.status.pack(fill="both", expand=True, pady=(0, 16))
-        buttons = ttk.Frame(root)
-        buttons.pack(fill="x")
-        actions = [
-            ("Refresh status", self.refresh),
-            ("Open full BIOS / terminal menu", self.open_cli),
-            ("Open local storage", lambda: self.open_path(STORAGE)),
-            ("Open Kubo repository", lambda: self.open_path(IPFS)),
-            ("Documentation / repository", self.open_repo),
-        ]
-        for i, (label, command) in enumerate(actions):
-            ttk.Button(buttons, text=label, command=command).grid(
-                row=i // 2, column=i % 2, sticky="ew", padx=4, pady=4)
-        buttons.columnconfigure(0, weight=1)
-        buttons.columnconfigure(1, weight=1)
-        self.refresh()
+        self.geometry("940x680")
+        self.minsize(720, 520)
+        self.runtime = NodeRuntime()
+        self.status = tk.StringVar(value="Starting…")
+        header = ttk.Frame(self, padding=12)
+        header.pack(fill="x")
+        ttk.Label(header, text="NODE CORE OS", font=("Sans", 20, "bold")).pack(anchor="w")
+        ttk.Label(header, text="byLAEV · Native desktop interface · 1.5.6").pack(anchor="w")
+        ttk.Label(header, textvariable=self.status).pack(anchor="e")
+        self.tabs = ttk.Notebook(self)
+        self.tabs.pack(fill="both", expand=True, padx=12, pady=8)
+        self.views = {}
+        for name in ("Overview", "Storage", "Kubo / IPFS", "Network / Nodes", "BIOS"):
+            frame = ttk.Frame(self.tabs, padding=12)
+            self.tabs.add(frame, text=name)
+            view = tk.Text(frame, wrap="word", height=18, state="disabled")
+            view.pack(fill="both", expand=True, pady=(0, 8))
+            self.views[name] = view
+            if name == "Storage":
+                ttk.Button(frame, text="Initialize local storage", command=lambda: self.task("Storage", self.init_storage)).pack(anchor="w")
+            elif name == "Kubo / IPFS":
+                row = ttk.Frame(frame); row.pack(anchor="w")
+                ttk.Button(row, text="Refresh", command=lambda: self.task("Kubo / IPFS", self.kubo_report)).pack(side="left", padx=3)
+                ttk.Button(row, text="Initialize repository", command=self.confirm_kubo_init).pack(side="left", padx=3)
+                ttk.Button(row, text="Start daemon", command=lambda: self.task("Kubo / IPFS", self.start_kubo)).pack(side="left", padx=3)
+                ttk.Button(row, text="Stop daemon", command=self.confirm_kubo_stop).pack(side="left", padx=3)
+            elif name == "Network / Nodes":
+                ttk.Button(frame, text="Refresh observed network status", command=lambda: self.task("Network / Nodes", self.network_report)).pack(anchor="w")
+            elif name == "BIOS":
+                ttk.Label(frame, text="BIOS modules").pack(anchor="w")
+                ttk.Label(frame, text="This panel exposes the existing runtime modules below. Changes are made through the original NodeRuntime managers; no shell privilege escalation is used.").pack(anchor="w", pady=6)
+                ttk.Button(frame, text="Open full original BIOS menu in terminal", command=self.open_terminal_bios).pack(anchor="w")
+        footer = ttk.Frame(self, padding=10); footer.pack(fill="x")
+        ttk.Button(footer, text="Refresh all", command=self.refresh_all).pack(side="left")
+        ttk.Button(footer, text="Exit", command=self.close).pack(side="right")
+        self.task("Overview", self.boot)
 
-    def refresh(self):
-        lines = [
-            "Application: Node Core OS GUI 1.5.6",
-            f"Execution user: {os.environ.get('USER', 'unknown')} (UID {os.getuid()})",
-            f"Core source: {'available' if MAIN.is_file() else 'MISSING'} ({MAIN})",
-            f"Node Core data: {DATA}",
-            f"Local storage: {'present' if STORAGE.is_dir() else 'not initialized'}",
-            f"Kubo repository: {'present' if IPFS.is_dir() else 'not initialized'}",
-            f"Kubo executable: {shutil.which('ipfs') or 'not found in PATH'}",
-            "",
-            "The GUI is a frontend, not a replacement for the verified 1.5.6 core.",
-            "Use 'Open full BIOS / terminal menu' for the complete existing menu tree.",
-            "No operation in this window requires root privileges.",
-        ]
-        self.status.delete("1.0", "end")
-        self.status.insert("1.0", "\n".join(lines))
+    def put(self, tab, value):
+        widget = self.views[tab]
+        widget.configure(state="normal"); widget.delete("1.0", "end")
+        widget.insert("1.0", str(value)); widget.configure(state="disabled")
 
-    def open_cli(self):
-        if os.getuid() == 0:
-            messagebox.showerror("User-only application",
-                "Node Core OS must run as your normal user, never as root.")
-            return
-        if not MAIN.is_file():
-            messagebox.showerror("Core not found",
-                "The bundled Node Core OS 1.5.6 source is missing.")
-            return
-        terminals = ["x-terminal-emulator", "xterm", "lxterminal", "xfce4-terminal", "konsole", "gnome-terminal"]
-        terminal = next((shutil.which(x) for x in terminals if shutil.which(x)), None)
-        if not terminal:
-            messagebox.showerror("Terminal not found",
-                "Install a desktop terminal emulator to open the original BIOS menu.")
-            return
-        name = Path(terminal).name
-        if name == "gnome-terminal":
-            cmd = [terminal, "--", "python3", str(MAIN)]
-        elif name == "xfce4-terminal":
-            cmd = [terminal, "--command", f"python3 '{MAIN}'"]
-        elif name == "konsole":
-            cmd = [terminal, "-e", "python3", str(MAIN)]
+    def task(self, tab, fn):
+        self.status.set("Working…")
+        def run():
+            try: value, error = fn(), None
+            except Exception as exc: value, error = None, str(exc)
+            self.after(0, lambda: self.done(tab, value, error))
+        threading.Thread(target=run, daemon=True).start()
+
+    def done(self, tab, value, error):
+        if error:
+            self.status.set("Operation failed")
+            messagebox.showerror("Node Core OS", error)
         else:
-            cmd = [terminal, "-e", "python3", str(MAIN)]
-        try:
-            subprocess.Popen(cmd, cwd=str(APP_ROOT), start_new_session=True)
-        except OSError as exc:
-            messagebox.showerror("Could not open terminal", str(exc))
+            self.status.set("Ready")
+            self.put(tab, value)
 
-    def open_path(self, path: Path):
-        path.mkdir(parents=True, exist_ok=True)
-        opener = shutil.which("xdg-open")
-        if not opener:
-            messagebox.showerror("File manager unavailable", "xdg-open was not found.")
+    def boot(self):
+        self.runtime.boot()
+        cfg = self.runtime.config
+        return "\n".join([
+            "Node Core OS 1.5.6 — runtime initialized",
+            f"Execution UID: {os.getuid()}",
+            f"Data directory: {cfg.data_dir}",
+            f"Configuration: {cfg.config_path}",
+            f"Local storage: {cfg.local_storage_path}",
+            f"Kubo repository: {cfg.ipfs_repo_path}",
+            "Privilege mode: current user; no sudo",
+        ])
+
+    def init_storage(self):
+        self.runtime.storage.initialize()
+        s = self.runtime.storage
+        return f"Storage initialized\nRoot: {s.root}\nPrivate: {s.private_path}\nShared: {s.shared_path}"
+
+    def kubo_report(self):
+        s = self.runtime.kubo.status()
+        return "\n".join([f"Installed: {s.installed}", f"Initialized: {s.initialized}",
+            f"Running: {s.running}", f"Peer ID: {s.peer_id or 'unavailable'}",
+            f"Version: {s.version or 'unavailable'}", f"Repository: {self.runtime.config.ipfs_repo_path}",
+            f"RPC API: {self.runtime.config.ipfs_api}", f"Gateway: {self.runtime.config.ipfs_gateway}"])
+
+    def confirm_kubo_init(self):
+        if messagebox.askyesno("Initialize Kubo", "Initialize the configured Kubo repository?"):
+            self.task("Kubo / IPFS", self.init_kubo)
+
+    def init_kubo(self):
+        self.runtime.kubo.initialize()
+        return self.kubo_report()
+
+    def start_kubo(self):
+        self.runtime.kubo.start()
+        return self.kubo_report()
+
+    def confirm_kubo_stop(self):
+        if messagebox.askyesno("Stop Kubo", "Stop the Node Core managed Kubo daemon?"):
+            self.task("Kubo / IPFS", self.stop_kubo)
+
+    def stop_kubo(self):
+        self.runtime.kubo.stop()
+        return self.kubo_report()
+
+    def network_report(self):
+        result = self.runtime.refresh_network_status()
+        native = result.get("native_p2p") or {}
+        kubo = result.get("kubo")
+        lines = [
+            f"LAN discovery: {'RUNNING' if native.get('discovery_running') else 'UNAVAILABLE'}",
+            f"Discovered peers: {len(native.get('discovered_peers', []))}",
+            f"Authenticated active peers: {len(native.get('active_peers', []))}",
+            f"Recently authenticated peers: {len(native.get('recently_authenticated_peers', []))}",
+            f"WAN discovery: {'RUNNING' if native.get('wan_discovery_running') else 'NOT CONFIGURED'}",
+            f"Kubo daemon: {getattr(kubo, 'running', 'unknown')}",
+            f"Kubo connected peers: {len(result.get('kubo_connected_peers', []))}",
+            "", "Warnings / errors:", *[str(e) for e in result.get("errors", [])],
+            "", "Discovery, authenticated sessions, mesh consensus and IPFS are separate evidence domains."
+        ]
+        return "\n".join(lines)
+
+    def refresh_all(self):
+        self.task("Overview", self.boot)
+        self.task("Storage", self.init_storage)
+        self.task("Kubo / IPFS", self.kubo_report)
+        self.task("Network / Nodes", self.network_report)
+
+    def open_terminal_bios(self):
+        import shutil, subprocess
+        terminal = next((shutil.which(x) for x in ("x-terminal-emulator","lxterminal","xfce4-terminal","xterm","konsole","gnome-terminal") if shutil.which(x)), None)
+        if not terminal:
+            messagebox.showerror("Terminal unavailable", "Install a desktop terminal emulator to open the original BIOS.")
             return
-        subprocess.Popen([opener, str(path)], start_new_session=True)
+        app = Path("/opt/node-core-os-gui/app")
+        name = Path(terminal).name
+        if name == "gnome-terminal": cmd = [terminal, "--", "python3", str(app / "main.py")]
+        elif name == "xfce4-terminal": cmd = [terminal, "--command", f"python3 '{app / 'main.py'}'"]
+        else: cmd = [terminal, "-e", "python3", str(app / "main.py")]
+        subprocess.Popen(cmd, cwd=str(app), start_new_session=True)
 
-    def open_repo(self):
-        opener = shutil.which("xdg-open")
-        if opener:
-            subprocess.Popen([opener, "https://github.com/byLAEV/Node-Core-OS"], start_new_session=True)
+    def close(self):
+        self.status.set("Stopping runtime services…")
+        def stop():
+            try: self.runtime.shutdown()
+            finally: self.after(0, self.destroy)
+        threading.Thread(target=stop, daemon=True).start()
 
 if __name__ == "__main__":
-    if os.getuid() == 0:
-        raise SystemExit("Node Core OS GUI is user-only; do not run as root.")
     NodeCoreGUI().mainloop()
