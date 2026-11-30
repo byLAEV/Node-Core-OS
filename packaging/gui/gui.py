@@ -158,7 +158,7 @@ class NodeCoreGUI(tk.Tk):
             try:
                 values = {
                     "Overview": self.overview_report(),
-                    "Storage": self.init_storage(),
+                    "Storage": self.storage_report(),
                     "Kubo / IPFS": self.kubo_report(),
                     "Network / Nodes": self.network_report(),
                 }
