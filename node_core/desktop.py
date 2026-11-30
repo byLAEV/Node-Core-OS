@@ -166,7 +166,14 @@ class NodeCoreDesktop:
             body = simpledialog.askstring("Create text file", "Text content:", parent=self.root)
             if body is None:
                 return
+            if Path(name).name != name or name in {".", ".."}:
+                messagebox.showerror("Invalid filename", "Use a filename without directory components.", parent=self.root)
+                return
             base = "private" if area.get() == "private" else "shared"
+            target = self.runtime.storage.path(base + "/" + name)
+            if target.exists():
+                messagebox.showerror("File exists", "The file already exists; choose another name.", parent=self.root)
+                return
             self.runtime.storage.write_bytes(base + "/" + name, body.encode("utf-8"))
             refresh()
         def import_file() -> None:
@@ -289,15 +296,15 @@ class NodeCoreDesktop:
         self._clear()
         self._heading("Network / Nodes", "Native P2P and Kubo/IPFS peer status are separate evidence domains.")
         output = self._output()
-        def refresh() -> None:
+        def refresh() -> str:
             data = self.runtime.refresh_network_status()
-            self._set_output(output, repr(data))
+            return repr(data)
         bar = ttk.Frame(self.workspace)
         bar.pack(fill="x", pady=8)
-        ttk.Button(bar, text="Refresh observed network status", command=lambda: self._run_task("Refreshing network", refresh)).pack(side="left")
+        ttk.Button(bar, text="Refresh observed network status", command=lambda: self._run_task("Refreshing network", refresh, lambda value: self._set_output(output, value))).pack(side="left")
         ttk.Button(bar, text="Start native P2P listener", command=lambda: self._run_task("Starting native P2P", lambda: self.runtime.start_native_p2p())).pack(side="left", padx=4)
         ttk.Button(bar, text="Stop native P2P listener", command=lambda: self._run_task("Stopping native P2P", self.runtime.stop_native_p2p)).pack(side="left", padx=4)
-        refresh()
+        self._run_task("Refreshing network", refresh, lambda value: self._set_output(output, value))
 
     def show_bios(self) -> None:
         self._clear()
