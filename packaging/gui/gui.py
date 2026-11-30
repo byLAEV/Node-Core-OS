@@ -3,9 +3,13 @@
 from __future__ import annotations
 import os
 import threading
+import sys
 import tkinter as tk
 from tkinter import ttk, messagebox
 from pathlib import Path
+APP_ROOT = Path("/opt/node-core-os-gui/app")
+if APP_ROOT.is_dir():
+    sys.path.insert(0, str(APP_ROOT))
 from node_core.runtime import NodeRuntime
 
 class NodeCoreGUI(tk.Tk):
