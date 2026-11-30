@@ -40,6 +40,12 @@ jobs:
           test -f node_core/config.py
           bash -n packaging/build-gui-deb.sh
           python3 -m py_compile packaging/gui/gui.py
+          PYTHONPATH="$GITHUB_WORKSPACE" python3 - <<'PY'
+          import tkinter
+          from node_core.runtime import NodeRuntime
+          from packaging.gui.gui import NodeCoreGUI
+          print("Tkinter and NodeRuntime imports: OK")
+          PY
           python3 - <<'PY'
           from pathlib import Path
           import ast
@@ -50,7 +56,7 @@ jobs:
       - name: Build and inspect ARM64 Debian package
         run: |
           sudo apt-get update
-          sudo apt-get install -y dpkg-dev
+          sudo apt-get install -y dpkg-dev python3-tk python3-cryptography
           bash packaging/build-gui-deb.sh "$GITHUB_WORKSPACE/dist"
           PACKAGE="dist/node-core-os-gui_1.5.6-1_arm64.deb"
           test "$(dpkg-deb --field "$PACKAGE" Package)" = "node-core-os-gui"
