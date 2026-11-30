@@ -21,6 +21,7 @@ class NodeCoreGUI(tk.Tk):
         self.geometry("940x680")
         self.minsize(720, 520)
         self.runtime = NodeRuntime()
+        self.protocol("WM_DELETE_WINDOW", self.close)
         self.status = tk.StringVar(value="Starting…")
         header = ttk.Frame(self, padding=12)
         header.pack(fill="x")
@@ -138,11 +139,25 @@ class NodeCoreGUI(tk.Tk):
         ]
         return "\n".join(lines)
 
+    def overview_report(self):
+        cfg = self.runtime.config
+        return "\\n".join([
+            "Node Core OS 1.5.6 — runtime status",
+            f"Execution UID: {os.getuid()}",
+            f"Data directory: {cfg.data_dir}",
+            f"Configuration: {cfg.config_path}",
+            f"Local storage: {cfg.local_storage_path}",
+            f"Kubo repository: {cfg.ipfs_repo_path}",
+            "Privilege mode: current user; no sudo",
+        ])
+
     def refresh_all(self):
-        self.task("Overview", self.boot)
-        self.task("Storage", self.init_storage)
-        self.task("Kubo / IPFS", self.kubo_report)
-        self.task("Network / Nodes", self.network_report)
+        # Do not boot a second runtime or launch duplicate background services.
+        for tab, fn in (("Overview", self.overview_report),
+                        ("Storage", self.init_storage),
+                        ("Kubo / IPFS", self.kubo_report),
+                        ("Network / Nodes", self.network_report)):
+            self.task(tab, fn)
 
     def open_terminal_bios(self):
         import shutil, subprocess
