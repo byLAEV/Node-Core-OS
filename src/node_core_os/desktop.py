@@ -78,8 +78,12 @@ class NodeCoreDesktop(tk.Tk):
         self.storage_text = tk.Text(self.storage, height=18, wrap="word",
                                     bg="#0d1217", fg="#dbe7f0", relief="flat")
         self.storage_text.pack(fill="both", expand=True, pady=8)
-        ttk.Button(self.storage, text="Refresh directory view",
-                   command=self.refresh_storage).pack(anchor="w")
+        actions = ttk.Frame(self.storage)
+        actions.pack(fill="x")
+        ttk.Button(actions, text="Refresh", command=self.refresh_storage).pack(side="left")
+        ttk.Button(actions, text="Create text file", command=self.create_local_file).pack(side="left", padx=6)
+        ttk.Button(actions, text="Open file", command=self.open_local_file).pack(side="left", padx=6)
+        ttk.Button(actions, text="Delete file", command=self.delete_local_file).pack(side="left", padx=6)
 
     def _build_kubo(self) -> None:
         ttk.Label(self.kubo, text="Kubo / IPFS", style="Title.TLabel").pack(anchor="w")
