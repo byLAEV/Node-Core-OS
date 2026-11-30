@@ -1,0 +1,11 @@
+Package: node-core-os-kubo
+Version: 0.43.1-1
+Section: net
+Priority: optional
+Architecture: arm64
+Maintainer: Node Core OS byLAEV
+Depends: libc6
+Description: Pinned Kubo IPFS binary for Node Core OS
+ Installs the official Kubo Linux ARM64 executable in a Node Core OS
+ managed location. Repository initialization and daemon lifecycle remain
+ user-owned operations performed by Node Core OS.
