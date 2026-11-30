@@ -15,7 +15,10 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
-APP_DIR = Path.home() / ".local" / "share" / "node-core-os"
+from .config import NodeConfig
+
+CONFIG = NodeConfig.load()
+APP_DIR = CONFIG.data_dir
 
 
 class NodeCoreDesktop(tk.Tk):
@@ -255,7 +258,13 @@ class NodeCoreDesktop(tk.Tk):
 
 
     def _kubo_executable(self) -> str | None:
-        return shutil.which("ipfs") or shutil.which("kubo")
+        return shutil.which(CONFIG.ipfs_executable)
+
+    @staticmethod
+    def _kubo_environment() -> dict[str, str]:
+        environment = os.environ.copy()
+        environment["IPFS_PATH"] = str(CONFIG.ipfs_repo_path)
+        return environment
 
     @staticmethod
     def _valid_cid(cid: str) -> bool:
@@ -314,7 +323,7 @@ class NodeCoreDesktop(tk.Tk):
             temporary = target.with_name(target.name + ".node-core-os-tmp")
             try:
                 result = subprocess.run([executable, "cat", cid.strip()],
-                                        capture_output=True, timeout=180, check=True)
+                                        capture_output=True, timeout=180, check=True, env=self._kubo_environment())
                 with temporary.open("xb") as stream:
                     stream.write(result.stdout)
                 temporary.replace(target)
