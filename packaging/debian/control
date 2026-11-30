@@ -3,7 +3,7 @@ Version: 1.6.0
 Section: utils
 Priority: optional
 Architecture: arm64
+Depends: python3
 Maintainer: Node Core OS byLAEV
-Description: Modular local-first Node Core OS runtime
- A minimal Python-based runtime for local storage administration and
- future optional decentralized storage adapters.
+Description: Node Core OS local-first runtime and desktop Kubo manager
+ Python runtime, local desktop interface, and optional Kubo/IPFS adapter.
