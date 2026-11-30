@@ -215,8 +215,8 @@ class NodeCoreDesktop(tk.Tk):
             return
         def work() -> None:
             try:
-                process = subprocess.Popen([executable, "daemon"], stdout=subprocess.PIPE,
-                                           stderr=subprocess.STDOUT, text=True)
+                process = subprocess.Popen([executable, "daemon"], stdout=subprocess.DEVNULL,
+                                           stderr=subprocess.DEVNULL, text=True)
                 self._kubo_process = process
                 self.after(0, lambda: self.kubo_status.set(f"Kubo daemon started (PID {process.pid})"))
             except Exception as exc:
@@ -231,6 +231,11 @@ class NodeCoreDesktop(tk.Tk):
         if not messagebox.askyesno("Stop Kubo", "Stop the Kubo daemon started by this GUI?"):
             return
         process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=2)
         self._kubo_process = None
         self.kubo_status.set("Stop requested")
 
