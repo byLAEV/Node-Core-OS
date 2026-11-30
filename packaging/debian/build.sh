@@ -19,7 +19,8 @@ command -v dpkg-deb >/dev/null 2>&1 || {
 WORK="$ROOT/.deb-build/node-core-os"
 OUT="$ROOT/dist"
 rm -rf "$WORK"
-mkdir -p "$WORK/usr/lib/node-core-os" "$WORK/usr/bin" "$WORK/DEBIAN" "$OUT"
+mkdir -p "$WORK/usr/lib/node-core-os" "$WORK/usr/bin" \
+    "$WORK/usr/share/applications" "$WORK/DEBIAN" "$OUT"
 
 cp -R "$ROOT/src/node_core_os" "$WORK/usr/lib/node-core-os/"
 cat > "$WORK/usr/bin/node-core-os" <<'LAUNCHER'
@@ -30,6 +31,18 @@ export PYTHONPATH
 exec python3 -m node_core_os "$@"
 LAUNCHER
 chmod 0755 "$WORK/usr/bin/node-core-os"
+
+cat > "$WORK/usr/share/applications/node-core-os.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Node Core OS
+Comment=Local-first decentralized node management
+Exec=node-core-os desktop
+Terminal=false
+Categories=System;Utility;
+DESKTOP
+chmod 0644 "$WORK/usr/share/applications/node-core-os.desktop"
+
 cp "$ROOT/packaging/debian/control" "$WORK/DEBIAN/control"
 sed -i "s/^Version:.*/Version: $VERSION/" "$WORK/DEBIAN/control"
 
