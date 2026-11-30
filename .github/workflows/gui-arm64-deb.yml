@@ -84,3 +84,5 @@ jobs:
           path: dist/node-core-os-gui_1.5.6-1_arm64.deb
           if-no-files-found: error
           retention-days: 30
+
+# Build is pinned to the current feature branch head; package artifacts are validated before upload.
