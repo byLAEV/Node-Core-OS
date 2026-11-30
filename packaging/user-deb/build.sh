@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-ROOT="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/../../.." && pwd)"
+ROOT="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/../.." && pwd)"
 VERSION="$(tr -d '\r\n' < "$ROOT/VERSION")"
 ARCH="$(dpkg --print-architecture)"
 [[ "$ARCH" == "arm64" ]] || { echo "Native ARM64 build required; found $ARCH." >&2; exit 1; }
