@@ -18,6 +18,11 @@ class StorageManager:
         if candidate.is_absolute():
             raise ValueError("Storage paths must be relative.")
         root = self.root.resolve()
+        current = root
+        for part in candidate.parts:
+            current = current / part
+            if current.is_symlink():
+                raise ValueError("Storage paths must not traverse symbolic links.")
         target = (root / candidate).resolve()
         if target != root and root not in target.parents:
             raise ValueError("Storage path escapes the Node Core OS storage root.")
