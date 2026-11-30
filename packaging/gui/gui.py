@@ -90,10 +90,20 @@ class NodeCoreGUI(tk.Tk):
             "Privilege mode: current user; no sudo",
         ])
 
+    def storage_report(self):
+        s = self.runtime.storage
+        return "\n".join([
+            f"Storage root: {s.root}",
+            f"Private directory: {s.private_path}",
+            f"Private present: {s.private_path.is_dir()}",
+            f"Shared directory: {s.shared_path}",
+            f"Shared present: {s.shared_path.is_dir()}",
+            "Read-only status check; no files changed.",
+        ])
+
     def init_storage(self):
         self.runtime.storage.initialize()
-        s = self.runtime.storage
-        return f"Storage initialized\nRoot: {s.root}\nPrivate: {s.private_path}\nShared: {s.shared_path}"
+        return self.storage_report()
 
     def kubo_report(self):
         s = self.runtime.kubo.status()
