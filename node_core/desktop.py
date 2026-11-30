@@ -310,29 +310,26 @@ class NodeCoreDesktop:
         self._clear()
         self._heading("BIOS / System", "System administration modules from the official 1.5.6 BIOS.")
         sections = [
-            ("Storage", "Storage paths and private/shared initialization."),
-            ("Kubo", "Repository, daemon, API, gateway and logs."),
-            ("Network", "Discovery, authenticated peers and network checks."),
-            ("Services", "Managed listeners and background services."),
-            ("Configuration", "User-owned configuration and paths."),
-            ("Security", "Node identity, trusted peers and certificates."),
-            ("Diagnostics", "Read-only system and runtime diagnostics."),
-            ("Updates", "Protected application update."),
-            ("Lifecycle", "Start, stop and restart managed services."),
-            ("Identity Profile", "User-declared identity profile."),
-            ("Domain Verification", "Independent P2P, mesh and IPFS evidence."),
-            ("GitHub Identity Pool", "Legacy pool membership and records."),
-            ("GitHub Node Binding", "GitHub App and node binding operations."),
+            ("1 · Storage", "Private/shared local storage", self.show_storage),
+            ("2 · Kubo", "Repository, daemon, API, gateway and logs", self.show_kubo),
+            ("3 · Network", "LAN discovery, authenticated peers, Kubo peers", self.show_network),
+            ("4 · Services", "P2P listener, peer monitor and local Web API", self.show_services),
+            ("5 · Configuration", "Persistent paths and local API settings", self.show_configuration),
+            ("6 · Security", "Node identity, trusted peers and revocation", self.show_security),
+            ("7 · Diagnostics", "Read-only system, storage, Kubo and runtime checks", self.show_diagnostics),
+            ("8 · Updates", "Version check and protected updater", self.show_updates),
+            ("9 · Lifecycle", "Start, stop and restart managed services", self.show_lifecycle),
+            ("10 · Identity Profile", "User-declared identity profile", self.show_identity),
+            ("11 · Domain Verification", "Independent P2P, mesh and IPFS evidence", self.show_network),
+            ("12 · GitHub Identity Pool", "Pool membership and encrypted records", self.show_github_pool),
+            ("13 · GitHub Node Binding", "GitHub App, repository and Node API association", self.show_github_binding),
         ]
-        tree = ttk.Treeview(self.workspace, columns=("description",), show="tree headings")
-        tree.heading("#0", text="BIOS module")
-        tree.heading("description", text="Description")
-        tree.column("#0", width=210)
-        tree.column("description", width=650)
-        for name, description in sections:
-            tree.insert("", "end", text=name, values=(description,))
-        tree.pack(fill="both", expand=True)
-        ttk.Label(self.workspace, text="BIOS operations are being connected module-by-module to their original 1.5.6 handlers.", style="Sub.TLabel").pack(anchor="w", pady=8)
+        ttk.Label(self.workspace, text="Select a BIOS module. Each screen calls the official 1.5.6 runtime managers.", style="Sub.TLabel").pack(anchor="w", pady=(0, 12))
+        for name, description, callback in sections:
+            item = ttk.Frame(self.workspace, style="Panel.TFrame", padding=9)
+            item.pack(fill="x", pady=3)
+            ttk.Button(item, text=name, command=callback, width=29).pack(side="left")
+            ttk.Label(item, text=description, style="Sub.TLabel").pack(side="left", padx=12)
 
     def show_logs(self) -> None:
         self._clear()
@@ -373,3 +370,146 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+    def _simple_page(self, title: str, description: str, loader: Callable[[], Any]) -> None:
+        self._clear()
+        self._heading(title, description)
+        output = self._output("Loading…")
+        def run() -> str:
+            value = loader()
+            return value if isinstance(value, str) else __import__("json").dumps(value, indent=2, ensure_ascii=False, default=str)
+        self._run_task("Loading " + title, run, lambda value: self._set_output(output, value))
+        ttk.Button(self.workspace, text="Refresh", command=lambda: self._run_task("Refreshing " + title, run, lambda value: self._set_output(output, value))).pack(anchor="w")
+
+    def show_services(self) -> None:
+        self._clear()
+        self._heading("BIOS · Services", "Controls for original Node Core managed services.")
+        output = self._output()
+        bar = ttk.Frame(self.workspace); bar.pack(fill="x", pady=6)
+        def status() -> str:
+            from node_core.web_service import NodeWebServiceManager
+            web = NodeWebServiceManager(self.runtime.config.data_dir, Path(__file__).resolve().parents[1])
+            return __import__("json").dumps({
+                "native_p2p": self.runtime.native_p2p_status(),
+                "web_api": web.status(),
+            }, indent=2, ensure_ascii=False, default=str)
+        def refresh() -> None:
+            self._run_task("Reading service status", status, lambda value: self._set_output(output, value))
+        def action(label: str, fn: Callable[[], Any]) -> None:
+            self._run_task(label, fn, lambda _: refresh())
+        from node_core.web_service import NodeWebServiceManager
+        web = NodeWebServiceManager(self.runtime.config.data_dir, Path(__file__).resolve().parents[1])
+        for label, fn in [
+            ("Start LAN discovery", self.runtime.start_native_discovery),
+            ("Stop LAN discovery", self.runtime.stop_native_discovery),
+            ("Start authenticated P2P", lambda: self.runtime.start_native_p2p(host="0.0.0.0", port=0)),
+            ("Stop authenticated P2P", self.runtime.stop_native_p2p),
+            ("Start Web API", web.start),
+            ("Stop Web API", web.stop),
+        ]:
+            ttk.Button(bar, text=label, command=lambda l=label, f=fn: action(l, f)).pack(side="left", padx=2)
+        refresh()
+
+    def show_configuration(self) -> None:
+        self._clear()
+        self._heading("BIOS · Configuration", "Persistent settings owned by the current user.")
+        cfg = self.runtime.config
+        fields = [
+            ("auto_start_kubo", "Auto-start Kubo", "bool"),
+            ("ipfs_api", "Kubo RPC API", "str"),
+            ("ipfs_gateway", "Kubo Gateway", "str"),
+            ("ipfs_executable", "Kubo executable", "str"),
+            ("ipfs_profile", "Kubo init profile", "str"),
+            ("local_storage_path", "Local storage path", "path"),
+            ("ipfs_repo_path", "Kubo repository path", "path"),
+        ]
+        variables = {}
+        for attr, label, kind in fields:
+            line = ttk.Frame(self.workspace); line.pack(fill="x", pady=4)
+            ttk.Label(line, text=label, width=25).pack(side="left")
+            value = getattr(cfg, attr)
+            var = tk.StringVar(value=str(value))
+            variables[attr] = (var, kind)
+            ttk.Entry(line, textvariable=var).pack(side="left", fill="x", expand=True)
+        def save() -> None:
+            from pathlib import Path as _Path
+            from urllib.parse import urlparse
+            for attr, (var, kind) in variables.items():
+                value = var.get().strip()
+                if kind == "bool":
+                    if value.lower() not in {"true","false","yes","no","1","0"}:
+                        raise ValueError("Auto-start Kubo must be true or false.")
+                    value = value.lower() in {"true","yes","1"}
+                elif kind == "path":
+                    value = _Path(value).expanduser()
+                    if not value.is_absolute():
+                        raise ValueError(f"{attr} must be an absolute path.")
+                elif attr in {"ipfs_api","ipfs_gateway"}:
+                    parsed = urlparse(value)
+                    if parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1","localhost","::1"} or not parsed.port:
+                        raise ValueError(f"{attr} must be a loopback HTTP URL with explicit port.")
+                    value = value.rstrip("/")
+                elif any(ch.isspace() for ch in value):
+                    raise ValueError(f"{attr} cannot contain whitespace.")
+                setattr(cfg, attr, value)
+            cfg.save()
+            self.runtime.storage.root = cfg.local_storage_path
+            self.runtime.storage.initialize()
+            messagebox.showinfo("Configuration", "Settings saved. Restart Node Core for Kubo endpoint/path changes.", parent=self.root)
+        ttk.Button(self.workspace, text="Save configuration", command=lambda: self._run_task("Saving configuration", save)).pack(anchor="w", pady=10)
+
+    def show_diagnostics(self) -> None:
+        from node_core.network_diagnostics import collect_network_diagnostics
+        def load() -> dict:
+            self.runtime.storage.initialize()
+            return {"network": collect_network_diagnostics(), "storage": {
+                "root": self.runtime.storage.root,
+                "private": self.runtime.storage.private_path,
+                "shared": self.runtime.storage.shared_path,
+            }, "kubo": self.runtime.kubo.status(), "version": (Path(__file__).resolve().parents[1] / "VERSION").read_text().strip()}
+        self._simple_page("BIOS · Diagnostics", "Read-only checks; no system configuration is changed.", load)
+
+    def show_updates(self) -> None:
+        from node_core.updates import check_for_updates
+        self._simple_page("BIOS · Updates", "Official protected updater status.", lambda: check_for_updates().__dict__)
+
+    def show_lifecycle(self) -> None:
+        self._clear(); self._heading("BIOS · Lifecycle", "Explicit start/stop controls for Node Core services.")
+        output=self._output()
+        def refresh() -> None:
+            data={"kubo":self.runtime.kubo.status(),"native_p2p":self.runtime.native_p2p_status()}
+            self._set_output(output,__import__("json").dumps(data,indent=2,default=str))
+        bar=ttk.Frame(self.workspace);bar.pack(fill="x",pady=6)
+        def act(label: str, fn: Callable[[],Any]) -> None:
+            self._run_task(label,fn,lambda _:refresh())
+        for label,fn in [("Start Kubo",self.runtime.kubo.start),("Stop Kubo",self.runtime.kubo.stop),("Restart Kubo",lambda:(self.runtime.kubo.stop(),self.runtime.kubo.start())),("Start discovery",self.runtime.start_native_discovery),("Stop all Node Core",self.runtime.shutdown)]:
+            ttk.Button(bar,text=label,command=lambda l=label,f=fn:act(l,f)).pack(side="left",padx=2)
+        refresh()
+
+    def show_security(self) -> None:
+        self._clear(); self._heading("BIOS · Security", "Node identity and trusted peer controls. Verify certificate fingerprints out-of-band.")
+        output=self._output()
+        def refresh() -> None:
+            identity=self.runtime.p2p_identity.initialize()
+            key=self.runtime.p2p_identity.private_key_path
+            self._set_output(output,__import__("json").dumps({"identity":identity,"private_key_path":str(key),"private_key_mode":oct(key.stat().st_mode & 0o777) if key.exists() else "missing","trusted_peers":self.runtime.p2p_trust.list_peers()},indent=2,default=str))
+        bar=ttk.Frame(self.workspace);bar.pack(fill="x",pady=6)
+        ttk.Button(bar,text="Refresh identity and trusted peers",command=refresh).pack(side="left")
+        def revoke() -> None:
+            node=simpledialog.askstring("Revoke peer","Node ID:",parent=self.root)
+            if node and messagebox.askyesno("Confirm revocation","Revoke this peer and close its sessions?",parent=self.root):
+                self._run_task("Revoking trusted peer",lambda:self.runtime.revoke_trusted_peer(node),lambda _:refresh())
+        ttk.Button(bar,text="Revoke peer",command=revoke).pack(side="left",padx=4)
+        refresh()
+
+    def show_identity(self) -> None:
+        self._simple_page("BIOS · Identity Profile","User-declared profile stored locally.",lambda:self.runtime.identity_profile.load())
+
+    def show_github_binding(self) -> None:
+        self._simple_page("BIOS · GitHub Node Binding","Binding status from the official GitHubNodeBinding manager.",lambda:self.runtime.github_binding.status())
+
+    def show_github_pool(self) -> None:
+        from node_core.identity.github_pool import GitHubIdentityPool
+        pool=GitHubIdentityPool(self.runtime.config.data_dir)
+        self._simple_page("BIOS · GitHub Identity Pool","Pool status and member records. Mutating operations require explicit confirmation.",lambda:{"members":pool.list_nodes(),"public_encryption_key":pool.public_encryption_key() if (self.runtime.config.data_dir / "github-identity-pool").exists() else "Pool not initialized"})
