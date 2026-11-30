@@ -4,7 +4,7 @@ if [[ "$(id -u)" == "0" ]]; then
   echo "Node Core OS is user-only. Run as the normal LinDesk user, without sudo or su." >&2
   exit 1
 fi
-SOURCE_ROOT="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/../../../../opt/node-core-os-gui/source" && pwd)"
+SOURCE_ROOT="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/../../../opt/node-core-os-gui/source" && pwd)"
 [[ -f "$SOURCE_ROOT/installer/install.sh" && -f "$SOURCE_ROOT/node_core/runtime.py" ]] || { echo "Node Core OS source payload is incomplete." >&2; exit 1; }
 command -v python3 >/dev/null 2>&1 || { echo "Python 3 is required." >&2; exit 1; }
 python3 -c 'import tkinter' >/dev/null 2>&1 || {
