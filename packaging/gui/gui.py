@@ -107,7 +107,7 @@ class NodeCoreGUI(tk.Tk):
 
     def kubo_report(self):
         s = self.runtime.kubo.status()
-        return "\n".join([f"Installed: {s.installed}", f"Initialized: {s.initialized}",
+        return "\n".join([
             f"Running: {s.running}", f"Peer ID: {s.peer_id or 'unavailable'}",
             f"Version: {s.version or 'unavailable'}", f"Repository: {self.runtime.config.ipfs_repo_path}",
             f"RPC API: {self.runtime.config.ipfs_api}", f"Gateway: {self.runtime.config.ipfs_gateway}"])
@@ -151,7 +151,7 @@ class NodeCoreGUI(tk.Tk):
 
     def overview_report(self):
         cfg = self.runtime.config
-        return "\\n".join([
+        return "\n".join([
             "Node Core OS 1.5.6 — runtime status",
             f"Execution UID: {os.getuid()}",
             f"Data directory: {cfg.data_dir}",
