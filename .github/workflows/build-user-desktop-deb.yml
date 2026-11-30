@@ -1,0 +1,35 @@
+name: Build user-level Node Core OS desktop DEB
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/desktop-gui-v1.5.6]
+    paths:
+      - "node_core/desktop.py"
+      - "packaging/user-deb/**"
+      - "installer/**"
+      - "node_core/**"
+      - "requirements.txt"
+      - "VERSION"
+      - ".github/workflows/build-user-desktop-deb.yml"
+permissions:
+  contents: read
+jobs:
+  build-arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: \${{ github.ref }}
+      - name: Enforce ordinary-user build
+        run: test "$(id -u)" -ne 0
+      - name: Syntax-check desktop module
+        run: python3 -m py_compile node_core/desktop.py
+      - name: Build ARM64 user-extractable DEB
+        run: bash packaging/user-deb/build.sh
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: node-core-os-gui-1.5.6-arm64-user
+          path: dist/*.deb
+          if-no-files-found: error
