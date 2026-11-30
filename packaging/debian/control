@@ -4,9 +4,8 @@ Section: utils
 Priority: optional
 Architecture: arm64
 Depends: python3 (>= 3.10), python3-tk
-Recommends: kubo
 Maintainer: Node Core OS byLAEV
 Description: Modular local-first Node Core OS desktop runtime
  A Python desktop application for local storage administration and
- incremental integration of Node Core OS services. Kubo is recommended
- and remains an independently managed service.
+ incremental integration of Node Core OS services. Kubo is optional
+ and must be installed from a verified platform-compatible source.
