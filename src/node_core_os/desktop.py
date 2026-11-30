@@ -282,7 +282,7 @@ class NodeCoreDesktop(tk.Tk):
         def work() -> None:
             try:
                 result = subprocess.run([executable, "add", "-Q", str(path)],
-                                        capture_output=True, text=True, timeout=180, check=True)
+                                        capture_output=True, text=True, timeout=180, check=True, env=self._kubo_environment())
                 cid = result.stdout.strip().splitlines()[-1]
                 self.after(0, lambda: self._set_text(
                     self.kubo_output, "Published file: " + str(path) + "\\nCID: " + cid))
@@ -342,7 +342,7 @@ class NodeCoreDesktop(tk.Tk):
         def work() -> None:
             try:
                 result = subprocess.run([executable, "pin", action, cid.strip()],
-                                        capture_output=True, text=True, timeout=120, check=True)
+                                        capture_output=True, text=True, timeout=120, check=True, env=self._kubo_environment())
                 self.after(0, lambda: self._set_text(
                     self.kubo_output, result.stdout or result.stderr or "Completed."))
             except (OSError, subprocess.SubprocessError) as exc:
@@ -358,7 +358,7 @@ class NodeCoreDesktop(tk.Tk):
             return
         def work() -> None:
             try:
-                result = subprocess.run([executable, "init"], capture_output=True, text=True, timeout=60, check=False)
+                result = subprocess.run([executable, "init"], capture_output=True, text=True, timeout=60, check=False, env=self._kubo_environment())
                 output = result.stdout or result.stderr or "No output"
                 if result.returncode != 0:
                     raise RuntimeError(output)
@@ -375,7 +375,7 @@ class NodeCoreDesktop(tk.Tk):
         def work() -> None:
             try:
                 result = subprocess.run([executable, "id"], capture_output=True, text=True,
-                                        timeout=8, check=False)
+                                        timeout=8, check=False, env=self._kubo_environment())
                 output = result.stdout or result.stderr or "No output"
                 state = "Kubo API reachable" if result.returncode == 0 else "Kubo CLI found; daemon/API not confirmed"
             except Exception as exc:
@@ -396,7 +396,7 @@ class NodeCoreDesktop(tk.Tk):
         def work() -> None:
             try:
                 process = subprocess.Popen([executable, "daemon"], stdout=subprocess.DEVNULL,
-                                           stderr=subprocess.DEVNULL, text=True)
+                                           stderr=subprocess.DEVNULL, text=True, env=self._kubo_environment())
                 self._kubo_process = process
                 self.after(0, lambda: self.kubo_status.set(f"Kubo daemon started (PID {process.pid})"))
             except Exception as exc:
