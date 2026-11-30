@@ -21,7 +21,8 @@ class NodeConfig:
 
     @property
     def config_path(self) -> Path:
-        return self.data_dir / "config.json"
+        override = os.environ.get("NODE_CORE_CONFIG")
+        return Path(override).expanduser() if override else self.data_dir / "config.json"
 
     @classmethod
     def load(cls) -> "NodeConfig":
@@ -52,6 +53,7 @@ class NodeConfig:
 
     def save(self) -> None:
         self.ensure_directories()
+        self.config_path.parent.mkdir(parents=True, exist_ok=True)
         payload = {key: str(value) if isinstance(value, Path) else value
                    for key, value in asdict(self).items()}
         temporary = self.config_path.with_suffix(".json.tmp")
