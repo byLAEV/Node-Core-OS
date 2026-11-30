@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+PYTHONPATH=/usr/lib/node-core-os${PYTHONPATH:+:$PYTHONPATH}
+export PYTHONPATH
+exec python3 -m node_core_os.desktop "$@"

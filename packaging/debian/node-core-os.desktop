@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Node Core OS
+Comment=Local-first Node Core OS desktop interface
+Exec=node-core-os-gui
+Icon=network-server
+Terminal=false
+Type=Application
+Categories=System;Utility;
