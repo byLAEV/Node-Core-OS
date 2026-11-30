@@ -193,7 +193,7 @@ class NodeCoreDesktop:
         def refresh() -> None:
             status = self.runtime.kubo.status()
             self._set_output(output, "\n".join([
-                f"Executable: {self.runtime.kubo.executable_path}",
+                f"Executable: {self.runtime.kubo.executable_path() or 'not found'}",
                 f"Repository: {self.runtime.config.ipfs_repo_path}",
                 f"Installed: {status.installed}", f"Initialized: {status.initialized}",
                 f"Running: {status.running}", f"Peer ID: {status.peer_id or 'unavailable'}",
@@ -238,12 +238,12 @@ class NodeCoreDesktop:
             cid = simpledialog.askstring(action, "CID:", parent=self.root)
             if not cid:
                 return
+            destination = filedialog.asksaveasfilename(parent=self.root) if action == "Retrieve" else None
+            if action == "Retrieve" and not destination:
+                return
             def run() -> Any:
                 if action == "Retrieve":
-                    dest = filedialog.asksaveasfilename(parent=self.root)
-                    if not dest:
-                        return None
-                    return self.runtime.content.retrieve(cid, dest)
+                    return self.runtime.content.retrieve(cid, destination)
                 if action == "Pin":
                     return self.runtime.content.pin(cid)
                 if action == "Unpin":
@@ -270,7 +270,7 @@ class NodeCoreDesktop:
             body = simpledialog.askstring("New entry", "Content:", parent=self.root)
             if body is None:
                 return
-            self.runtime.my_life.create_entry(title=title, content=body)
+            self.runtime.my_life.create_entry(title=title, text=body)
             refresh()
         def publish() -> None:
             entry_id = simpledialog.askstring("Publish entry", "Entry ID:", parent=self.root)
