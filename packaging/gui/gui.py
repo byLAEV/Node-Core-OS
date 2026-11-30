@@ -152,12 +152,30 @@ class NodeCoreGUI(tk.Tk):
         ])
 
     def refresh_all(self):
-        # Do not boot a second runtime or launch duplicate background services.
-        for tab, fn in (("Overview", self.overview_report),
-                        ("Storage", self.init_storage),
-                        ("Kubo / IPFS", self.kubo_report),
-                        ("Network / Nodes", self.network_report)):
-            self.task(tab, fn)
+        # One worker performs checks sequentially to avoid concurrent manager access.
+        self.status.set("Refreshing all panels…")
+        def run():
+            try:
+                values = {
+                    "Overview": self.overview_report(),
+                    "Storage": self.init_storage(),
+                    "Kubo / IPFS": self.kubo_report(),
+                    "Network / Nodes": self.network_report(),
+                }
+                error = None
+            except Exception as exc:
+                values, error = {}, str(exc)
+            self.after(0, lambda: self.refresh_done(values, error))
+        threading.Thread(target=run, daemon=True).start()
+
+    def refresh_done(self, values, error):
+        if error:
+            self.status.set("Refresh failed")
+            messagebox.showerror("Node Core OS", error)
+            return
+        for tab, value in values.items():
+            self.put(tab, value)
+        self.status.set("Ready")
 
     def open_terminal_bios(self):
         import shutil, subprocess
