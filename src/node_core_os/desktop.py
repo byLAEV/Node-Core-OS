@@ -95,8 +95,9 @@ class NodeCoreDesktop(tk.Tk):
         buttons = ttk.Frame(self.kubo)
         buttons.pack(fill="x")
         ttk.Button(buttons, text="Check Kubo", command=self.check_kubo).pack(side="left")
-        ttk.Button(buttons, text="Start daemon", command=self.start_kubo).pack(side="left", padx=8)
-        ttk.Button(buttons, text="Stop daemon", command=self.stop_kubo).pack(side="left")
+        ttk.Button(buttons, text="Initialize repository", command=self.initialize_kubo).pack(side="left", padx=8)
+        ttk.Button(buttons, text="Start daemon", command=self.start_kubo).pack(side="left")
+        ttk.Button(buttons, text="Stop daemon", command=self.stop_kubo).pack(side="left", padx=8)
         ttk.Label(self.kubo, text="Kubo is optional. Publishing a file is an explicit operation and requires confirmation.",
                   wraplength=850).pack(anchor="w", pady=10)
         content_actions = ttk.Frame(self.kubo)
@@ -347,6 +348,23 @@ class NodeCoreDesktop(tk.Tk):
             except (OSError, subprocess.SubprocessError) as exc:
                 self.after(0, lambda: messagebox.showerror("IPFS pin operation failed", str(exc)))
         threading.Thread(target=work, daemon=True).start()
+
+    def initialize_kubo(self) -> None:
+        executable = self._kubo_executable()
+        if not executable:
+            messagebox.showerror("Kubo", "Kubo CLI not found.")
+            return
+        if not messagebox.askyesno("Initialize Kubo repository", "Create the Kubo repository in the current user default IPFS path? Existing repositories will not be overwritten."):
+            return
+        def work() -> None:
+            try:
+                result = subprocess.run([executable, "init"], capture_output=True, text=True, timeout=60, check=False)
+                output = result.stdout or result.stderr or "No output"
+                if result.returncode != 0:
+                    raise RuntimeError(output)
+                self.after(0, lambda: (self.kubo_status.set("Kubo repository initialized"), self._set_text(self.kubo_output, output)))
+            except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
+                self.after(0, lambda: messagebox.showerror("Kubo initialization failed", str(exc)))
 
     def check_kubo(self) -> None:
         executable = shutil.which("ipfs") or shutil.which("kubo")
