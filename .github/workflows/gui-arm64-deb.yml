@@ -29,6 +29,11 @@ jobs:
         with:
           ref: feat/gui-deb-1.5.6
 
+      - name: Install build and smoke-test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev python3-tk python3-cryptography
+
       - name: Validate historical source and scripts
         shell: bash
         run: |
@@ -59,8 +64,6 @@ jobs:
 
       - name: Build and inspect ARM64 Debian package
         run: |
-          sudo apt-get update
-          sudo apt-get install -y dpkg-dev python3-tk python3-cryptography
           bash packaging/build-gui-deb.sh "$GITHUB_WORKSPACE/dist"
           PACKAGE="dist/node-core-os-gui_1.5.6-1_arm64.deb"
           test "$(dpkg-deb --field "$PACKAGE" Package)" = "node-core-os-gui"
