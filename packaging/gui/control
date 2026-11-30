@@ -3,8 +3,8 @@ Version: 1.5.6-1
 Section: utils
 Priority: optional
 Architecture: arm64
-Maintainer: byLAEV <https://github.com/byLAEV/Node-Core-OS>
-Depends: python3 (>= 3.10), python3-tk, xdg-utils
+Maintainer: byLAEV <noreply@github.com>
+Depends: python3 (>= 3.10), python3-tk, python3-cryptography, xdg-utils
 Description: Node Core OS 1.5.6 graphical desktop frontend
  Node Core OS local-first infrastructure desktop launcher.
  The package installs a graphical frontend and preserves the original
