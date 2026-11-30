@@ -1,0 +1,54 @@
+name: Node Core OS GUI ARM64 DEB
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/gui-deb-1.5.6
+    paths:
+      - "packaging/gui/**"
+      - "packaging/build-gui-deb.sh"
+      - ".github/workflows/gui-arm64-deb.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-arm64-deb:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout exact branch source
+        uses: actions/checkout@v4
+        with:
+          ref: feat/gui-deb-1.5.6
+
+      - name: Validate source and packaging scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(tr -d '\r\n' < VERSION)" = "1.5.6"
+          test -f main.py
+          test -d node_core
+          bash -n packaging/build-gui-deb.sh
+          python3 -m py_compile packaging/gui/gui.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import ast
+          ast.parse(Path("packaging/gui/gui.py").read_text(encoding="utf-8"))
+          print("GUI Python syntax: OK")
+          PY
+
+      - name: Build ARM64 Debian package
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev
+          bash packaging/build-gui-deb.sh "$GITHUB_WORKSPACE/dist"
+          dpkg-deb --field dist/node-core-os-gui_1.5.6-1_arm64.deb Package Version Architecture
+          test "$(dpkg-deb --field dist/node-core-os-gui_1.5.6-1_arm64.deb Architecture)" = "arm64"
+
+      - name: Upload Debian package
+        uses: actions/upload-artifact@v4
+        with:
+          name: node-core-os-gui_1.5.6-1_arm64
+          path: dist/node-core-os-gui_1.5.6-1_arm64.deb
+          if-no-files-found: error
