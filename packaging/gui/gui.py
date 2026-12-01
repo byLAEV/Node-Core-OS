@@ -36,6 +36,7 @@ class NodeCoreGUI(tk.Tk):
         self.services = DesktopServices(self.runtime)
         self._closing = False
         self._runtime_booted = False
+        self._runtime_lock = threading.Lock()
         self.protocol("WM_DELETE_WINDOW", self.close)
 
         header = ttk.Frame(self, padding=12)
@@ -81,12 +82,19 @@ class NodeCoreGUI(tk.Tk):
         widget.insert("1.0", str(value))
         widget.configure(state="disabled")
 
+    def _ensure_runtime(self):
+        with self._runtime_lock:
+            if not self._runtime_booted:
+                self.runtime.boot()
+                self._runtime_booted = True
+
     def task(self, tab, fn):
         if self._closing:
             return
         self.status.set("Ejecutando operación real…")
         def run():
             try:
+                self._ensure_runtime()
                 value, error = fn(), None
             except Exception as exc:
                 value, error = None, str(exc)
@@ -346,9 +354,7 @@ class NodeCoreGUI(tk.Tk):
     def refresh_all(self):
         def run():
             try:
-                if not self._runtime_booted:
-                    self.runtime.boot()
-                    self._runtime_booted = True
+                self._ensure_runtime()
                 values = {
                     "Overview": self.overview_report(),
                     "BIOS": self.bios_report(),
