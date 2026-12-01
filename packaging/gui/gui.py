@@ -347,7 +347,11 @@ class NodeCoreGUI(tk.Tk):
 
     def applications_report(self):
         return "\n\n".join(
-            f"{item['name']}\nState: {item['state']}\n{item['reason']}"
+            f"{item['name']}\n"
+            f"State: {item['state']}\n"
+            f"Source: {item['source_path']} (present={item['source_present']})\n"
+            f"Tests: {item['tests_path']} (present={item['tests_present']})\n"
+            f"{item['reason']}"
             for item in self.services.applications_status()
         )
 
