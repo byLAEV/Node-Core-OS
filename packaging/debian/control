@@ -3,7 +3,7 @@ Version: 1.6.1
 Section: utils
 Priority: optional
 Architecture: arm64
-Depends: python3
+Depends: python3, ca-certificates, curl, tar, coreutils
 Maintainer: Node Core OS byLAEV
 Description: Node Core OS local-first runtime and desktop Kubo manager
  Python runtime, local desktop interface, and optional Kubo/IPFS adapter.
