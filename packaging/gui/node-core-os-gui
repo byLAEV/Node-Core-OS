@@ -6,7 +6,7 @@ if [ "$(id -u)" -eq 0 ]; then
     exit 1
 fi
 
-DATA_DIR="${NODE_CORE_DATA_DIR:-$HOME/.node-core}"
+DATA_DIR="${NODE_CORE_DATA_DIR:-$HOME/.node-core-1.5.6}"
 APP_SOURCE="/opt/node-core-os-gui/app"
 APP_DIR="$DATA_DIR/app"
 PYTHON="$DATA_DIR/runtime/node-core-venv/bin/python"
