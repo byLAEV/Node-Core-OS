@@ -314,7 +314,7 @@ jobs:
           test "$(cat "$NODE_CORE_DATA_DIR/runtime/node-core-commit")" != '5858956bf88e457077ea57b7a75c2b9dac1ea897'
           test "$(id -u)" -ne 0
           test -z "$(find "$NODE_CORE_DATA_DIR" -xdev -uid 0 -print -quit)"
-          printf 'Real updater preserved separate-app data, identity, config, local storage, Kubo binary and repository while excluding HashPaper from Node Core OS.\n'
+          printf 'Real updater preserved separate-app data, identity, config, local storage and Kubo while retaining HashPaper and P2P Contracts as pending source with no active launchers.\n'
 
       - name: Test uninstall rejects dangerous normalized paths
         env:
