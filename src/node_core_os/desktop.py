@@ -21,7 +21,7 @@ def save_registry(record):
 
 def create_handler(token,manager):
     class Handler(BaseHTTPRequestHandler):
-        server_version="NodeCoreDesktop/1.6"
+        server_version="NodeCoreDesktop/1.6.1"
         def log_message(self,fmt,*args):print("[Node Core OS] "+(fmt%args))
         def send_json(self,status,value):
             body=json.dumps(value,ensure_ascii=False).encode();self.send_response(status)
@@ -35,7 +35,7 @@ def create_handler(token,manager):
             path=urlsplit(self.path).path
             if path=="/api/session":self.send_json(200,{"token":token});return
             if path=="/api/status":
-                s=manager.status();self.send_json(200,{"application":"Node Core OS","version":"1.6.0","data_dir":str(DATA_DIR),"kubo":s.__dict__,"api":manager.api,"repo_path":str(manager.repo_path)});return
+                s=manager.status();self.send_json(200,{"application":"Node Core OS","version":"1.6.1","data_dir":str(DATA_DIR),"kubo":s.__dict__,"api":manager.api,"repo_path":str(manager.repo_path)});return
             if path=="/api/pins":
                 try:self.send_json(200,{"pins":manager.pin_list()})
                 except Exception as e:self.send_json(503,{"error":str(e)})
