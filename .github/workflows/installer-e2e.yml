@@ -6,10 +6,12 @@ on:
       - main
       - "feature/**"
       - feat/github-pages-node-binding
+      - feat/gui-deb-1.5.6
   pull_request:
     branches:
       - main
       - feat/bios-functional-menus-packaging
+      - release/1.5.6
   workflow_dispatch:
 
 permissions:
@@ -107,13 +109,15 @@ jobs:
           test -f "$NODE_CORE_DATA_DIR/config.json"
           test -f "$NODE_CORE_DATA_DIR/app/VERSION"
           cmp -s VERSION "$NODE_CORE_DATA_DIR/app/VERSION"
-          test ! -e "$NODE_CORE_DATA_DIR/app/applications/hashpaper"
-          test ! -e "$NODE_CORE_DATA_DIR/app/applications/p2p_contracts"
-          test ! -e "$NODE_CORE_DATA_DIR/app/installer/opentimestamps-server-install.sh"
-          test ! -e "$NODE_CORE_DATA_DIR/app/docs/P2P-CONTRACTS-APPLICATION-STRUCTURE.md"
-          test ! -e "$NODE_CORE_DATA_DIR/app/docs/P2P-CONTRACTS-TECHNICAL-AUDIT.md"
-          test ! -e "$NODE_CORE_DATA_DIR/app/.github/workflows/three-independent-ubuntu-p2p-contracts.yml"
-          test ! -e "$NODE_CORE_DATA_DIR/app/.github/workflows/three-independent-ubuntu-p2p-e2e.yml"
+          test -f "$NODE_CORE_DATA_DIR/app/applications/hashpaper/main.py"
+          test -f "$NODE_CORE_DATA_DIR/app/applications/hashpaper/tests/test_documents.py"
+          test -f "$NODE_CORE_DATA_DIR/app/applications/p2p_contracts/main.py"
+          test -f "$NODE_CORE_DATA_DIR/app/applications/p2p_contracts/tests/test_service.py"
+          test -f "$NODE_CORE_DATA_DIR/app/docs/P2P-CONTRACTS-TECHNICAL-AUDIT.md"
+          test -f "$NODE_CORE_DATA_DIR/app/.github/workflows/three-independent-ubuntu-p2p-contracts.yml"
+          test -f "$NODE_CORE_DATA_DIR/app/.github/workflows/three-independent-ubuntu-p2p-e2e.yml"
+          # Pending application launchers remain disabled; preserving source is not approval.
+          test ! -e "$NODE_CORE_DATA_DIR/bin/hashpaper"
           grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' "$NODE_CORE_DATA_DIR/app/VERSION"
           test -f "$NODE_CORE_DATA_DIR/ipfs/config"
           test -d "$NODE_CORE_DATA_DIR/storage"
@@ -242,7 +246,7 @@ jobs:
           cmp -s "$test_content" "$recovered"
           printf "Node Core E2E CID: %s\n" "$cid"
 
-      - name: Test real updater preserves Node Core user data and excludes HashPaper
+      - name: Test real updater preserves Node Core data and pending application source
         env:
           HOME: ${{ runner.temp }}/node-core-home-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.service_mode }}
           NODE_CORE_DATA_DIR: ${{ runner.temp }}/node-core-home-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.service_mode }}/.node-core
@@ -286,13 +290,14 @@ jobs:
           printf '5858956bf88e457077ea57b7a75c2b9dac1ea897\n' > "$NODE_CORE_DATA_DIR/runtime/node-core-commit"
           printf 'y\n' | "$NODE_CORE_DATA_DIR/bin/node-core-update"
 
-          test ! -e "$NODE_CORE_DATA_DIR/app/applications/hashpaper"
-          test ! -e "$NODE_CORE_DATA_DIR/app/applications/p2p_contracts"
-          test ! -e "$NODE_CORE_DATA_DIR/app/installer/opentimestamps-server-install.sh"
-          test ! -e "$NODE_CORE_DATA_DIR/app/docs/P2P-CONTRACTS-APPLICATION-STRUCTURE.md"
-          test ! -e "$NODE_CORE_DATA_DIR/app/docs/P2P-CONTRACTS-TECHNICAL-AUDIT.md"
-          test ! -e "$NODE_CORE_DATA_DIR/app/.github/workflows/three-independent-ubuntu-p2p-contracts.yml"
-          test ! -e "$NODE_CORE_DATA_DIR/app/.github/workflows/three-independent-ubuntu-p2p-e2e.yml"
+          test -f "$NODE_CORE_DATA_DIR/app/applications/hashpaper/main.py"
+          test -f "$NODE_CORE_DATA_DIR/app/applications/hashpaper/tests/test_documents.py"
+          test -f "$NODE_CORE_DATA_DIR/app/applications/p2p_contracts/main.py"
+          test -f "$NODE_CORE_DATA_DIR/app/applications/p2p_contracts/tests/test_service.py"
+          test -f "$NODE_CORE_DATA_DIR/app/docs/P2P-CONTRACTS-TECHNICAL-AUDIT.md"
+          test -f "$NODE_CORE_DATA_DIR/app/.github/workflows/three-independent-ubuntu-p2p-contracts.yml"
+          test -f "$NODE_CORE_DATA_DIR/app/.github/workflows/three-independent-ubuntu-p2p-e2e.yml"
+          test ! -e "$NODE_CORE_DATA_DIR/bin/hashpaper"
           test -x "$NODE_CORE_DATA_DIR/bin/node-core"
           test -x "$NODE_CORE_DATA_DIR/bin/node-core-update"
           test "$(sha256sum "$NODE_CORE_DATA_DIR/hashpaper/documents/upgrade-preservation.md" | awk '{print $1}')" = "$document_hash"
@@ -309,7 +314,7 @@ jobs:
           test "$(cat "$NODE_CORE_DATA_DIR/runtime/node-core-commit")" != '5858956bf88e457077ea57b7a75c2b9dac1ea897'
           test "$(id -u)" -ne 0
           test -z "$(find "$NODE_CORE_DATA_DIR" -xdev -uid 0 -print -quit)"
-          printf 'Real updater preserved separate-app data, identity, config, local storage, Kubo binary and repository while excluding HashPaper from Node Core OS.\n'
+          printf 'Real updater preserved separate-app data, identity, config, local storage and Kubo while retaining HashPaper and P2P Contracts as pending source with no active launchers.\n'
 
       - name: Test uninstall rejects dangerous normalized paths
         env:

@@ -1,0 +1,11 @@
+Package: node-core-os-gui
+Version: 1.5.6-1
+Section: utils
+Priority: optional
+Architecture: arm64
+Maintainer: byLAEV <noreply@github.com>
+Depends: python3 (>= 3.10), python3-venv, python3-pip, python3-tk, curl, tar, coreutils, xdg-utils
+Description: Node Core OS 1.5.6 graphical desktop administration
+ Native desktop frontend for the original Node Core OS runtime.
+ First launch runs the canonical user-level installer, which installs and
+ verifies the private Python runtime and Kubo/IPFS before starting the GUI.

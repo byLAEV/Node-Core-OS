@@ -63,7 +63,7 @@ See [Cryptographic Runtime Contract and Recovery](CRYPTOGRAPHY-OPERATIONS.md) fo
 - Git is used for development and repository operations, not by the installed runtime.
 - `systemd --user` is optional service integration. Kubo can use the Node Core-managed manual lifecycle when unavailable.
 - Termux `pkg` is used only after native Termux detection to install missing user-space packages. GNU/Linux package managers are not invoked.
-- OpenTimestamps tooling and HashPaper source are separate/optional paths, not Node Core core-runtime Python requirements in the 1.5.6 installed application. The installer removes the suspended HashPaper application source from the installed application tree.
+- OpenTimestamps tooling and HashPaper source are separate/optional paths, not Node Core core-runtime Python requirements in the 1.5.6 installed application. HashPaper source, documentation and tests are retained in the installed application tree as PENDING; the core installer does not install its OpenTimestamps runtime or activate its launcher. P2P Contracts source and tests are also retained as PENDING and its multi-node workflows remain disabled.
 
 ## Kubo version and integrity
 

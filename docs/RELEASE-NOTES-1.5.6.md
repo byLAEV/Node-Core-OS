@@ -44,7 +44,7 @@ Both commands run as the normal user, never root or sudo. The same installer det
 - Automated package build targets Ubuntu 24.04 x86_64.
 - Non-root Linux install/update CI includes Ubuntu 24.04, Debian 13 and Fedora 44.
 - Termux uses native Android ARM64 packages; a physical Android device smoke test is separate from CI.
-- HashPaper and P2P Contracts are suspended and excluded from release claims.
+- HashPaper and P2P Contracts are included in source/application scope and retained by the installer, but remain suspended and PENDING. They are excluded from approved functionality claims.
 - No worldwide native peer discovery, production global rendezvous, public stable SDK, deployed ZK proof system or human identity verification is claimed.
 
 ## Integrity and publication record

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Node Core OS
+Comment=Node Core OS 1.5.6 graphical frontend
+Exec=node-core-os-gui
+Icon=utilities-terminal
+Terminal=false
+Type=Application
+Categories=System;Utility;

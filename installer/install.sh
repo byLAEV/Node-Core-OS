@@ -52,22 +52,8 @@ main() {
     "$NODE_CORE_DATA_DIR/runtime/node-core-venv/bin/python" -m unittest tests.test_node_identity -v
     NODE_CORE_DATA_DIR="$NODE_CORE_DATA_DIR" "$NODE_CORE_DATA_DIR/runtime/node-core-venv/bin/python" -c 'import os; from pathlib import Path; from node_core.identity.node_identity import NodeIdentityStore; store = NodeIdentityStore(Path(os.environ["NODE_CORE_DATA_DIR"])); identity = store.initialize(); assert store.load()["node_id"] == identity["node_id"]; print("Initialized persistent Ed25519 node identity:", identity["node_id"])'
   )
-  # HashPaper and P2P Contracts are suspended and must not ship as active Node Core OS applications.
-  rm -rf "$NODE_CORE_DATA_DIR/app/applications/hashpaper" "$NODE_CORE_DATA_DIR/app/applications/p2p_contracts"
-  rm -f "$NODE_CORE_DATA_DIR/app/installer/hashpaper-install.sh" "$NODE_CORE_DATA_DIR/app/installer/hashpaper-update.sh"
-  rm -f "$NODE_CORE_DATA_DIR/app/installer/opentimestamps-server-install.sh"
-  rm -f "$NODE_CORE_DATA_DIR/app/installer/tests/hashpaper-install.sh" "$NODE_CORE_DATA_DIR/app/installer/tests/hashpaper-update.sh"
-  rm -f "$NODE_CORE_DATA_DIR/app/docs/HASHPAPER.md" "$NODE_CORE_DATA_DIR/app/docs/HASHPAPER-FUNCTIONAL-MANIFEST.md"
-  rm -f "$NODE_CORE_DATA_DIR/app/tests/test_hashpaper_storage_layout.py"
-  rm -f "$NODE_CORE_DATA_DIR/app/.github/workflows/hashpaper-opentimestamps-live.yml" "$NODE_CORE_DATA_DIR/app/.github/workflows/hashpaper-python-matrix.yml"
-  rm -f "$NODE_CORE_DATA_DIR/app/docs/P2P-CONTRACTS-APPLICATION-STRUCTURE.md" \
-    "$NODE_CORE_DATA_DIR/app/docs/P2P-CONTRACTS-BTC-REQUEST-PROTOTYPE.md" \
-    "$NODE_CORE_DATA_DIR/app/docs/P2P-CONTRACTS-DEVELOPMENT-PLAN.md" \
-    "$NODE_CORE_DATA_DIR/app/docs/P2P-CONTRACTS-PUBLIC-MANIFEST-PROTOCOL.md" \
-    "$NODE_CORE_DATA_DIR/app/docs/P2P-CONTRACTS-SCHEMAS.md" \
-    "$NODE_CORE_DATA_DIR/app/docs/P2P-CONTRACTS-TECHNICAL-AUDIT.md"
-  rm -f "$NODE_CORE_DATA_DIR/app/.github/workflows/three-independent-ubuntu-p2p-contracts.yml" \
-    "$NODE_CORE_DATA_DIR/app/.github/workflows/three-independent-ubuntu-p2p-e2e.yml"
+  # HashPaper and P2P Contracts remain in the installed source tree as PENDING modules.
+  # Their original entry points remain disabled until their own functional test matrices pass.
   [[ -f "$NODE_CORE_DATA_DIR/app/VERSION" ]] || {
     printf 'Installed Node Core OS version file is missing.\n' >&2
     exit 1

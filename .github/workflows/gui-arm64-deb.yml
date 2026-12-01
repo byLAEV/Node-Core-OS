@@ -1,0 +1,102 @@
+name: Node Core OS GUI ARM64 DEB
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - release/1.5.6
+    paths:
+      - "packaging/gui/**"
+      - "packaging/build-gui-deb.sh"
+      - ".github/workflows/gui-arm64-deb.yml"
+      - "tests/test_desktop_services.py"
+      - "installer/install.sh"
+      - "installer/update.sh"
+  push:
+    branches:
+      - feat/gui-deb-1.5.6
+    paths:
+      - "packaging/gui/**"
+      - "packaging/build-gui-deb.sh"
+      - ".github/workflows/gui-arm64-deb.yml"
+      - "tests/test_desktop_services.py"
+      - "installer/install.sh"
+      - "installer/update.sh"
+
+permissions:
+  contents: read
+
+jobs:
+  build-arm64-deb:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout exact v1.5.6 feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/gui-deb-1.5.6
+
+      - name: Install build and smoke-test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev python3-tk python3-venv python3-pip curl tar coreutils xdg-utils
+
+      - name: Validate historical source and scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(tr -d '\r\n' < VERSION)" = "1.5.6"
+          test -f main.py
+          test -d node_core
+          test -f node_core/runtime.py
+          test -f node_core/config.py
+          bash -n packaging/build-gui-deb.sh installer/install.sh installer/update.sh tools/diagnose-lindesk.sh
+          sh -n packaging/gui/node-core-os-gui
+          python3 -m py_compile packaging/gui/gui.py packaging/gui/services.py
+          PYTHONPATH="$GITHUB_WORKSPACE/packaging/gui:$GITHUB_WORKSPACE" python3 - <<'PY'
+          import tkinter
+          from node_core.runtime import NodeRuntime
+          import importlib.util
+          spec = importlib.util.spec_from_file_location("node_core_gui_smoke", "packaging/gui/gui.py")
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          assert hasattr(module, "NodeCoreGUI")
+          from services import DesktopServices
+          assert hasattr(DesktopServices, "content_records")
+          print("Tkinter, NodeRuntime, DesktopServices and GUI imports: OK")
+          PY
+          python3 - <<'PY'
+          from pathlib import Path
+          import ast
+          ast.parse(Path("packaging/gui/gui.py").read_text(encoding="utf-8"))
+          print("GUI Python syntax: OK")
+          PY
+          PYTHONPATH="$GITHUB_WORKSPACE" python3 -m unittest discover -s tests -p "test_desktop_services.py" -v
+
+      - name: Build and inspect ARM64 Debian package
+        run: |
+          bash packaging/build-gui-deb.sh "$GITHUB_WORKSPACE/dist"
+          PACKAGE="dist/node-core-os-gui_1.5.6-1_arm64.deb"
+          test "$(dpkg-deb --field "$PACKAGE" Package)" = "node-core-os-gui"
+          test "$(dpkg-deb --field "$PACKAGE" Version)" = "1.5.6-1"
+          test "$(dpkg-deb --field "$PACKAGE" Architecture)" = "arm64"
+          dpkg-deb --contents "$PACKAGE" | grep -Fq "./opt/node-core-os-gui/app/main.py"
+          dpkg-deb --contents "$PACKAGE" | grep -Fq "./usr/bin/node-core-os-gui"
+          dpkg-deb --contents "$PACKAGE" | grep -Fq "./usr/lib/node-core-os-gui/services.py"
+          dpkg-deb --contents "$PACKAGE" | grep -Fq "./opt/node-core-os-gui/app/applications/hashpaper/"
+          dpkg-deb --contents "$PACKAGE" | grep -Fq "./opt/node-core-os-gui/app/applications/p2p_contracts/"
+          dpkg-deb --field "$PACKAGE" Depends | grep -Fq "python3-venv"
+          if dpkg-deb --contents "$PACKAGE" | grep -Eq '(^|/)DEBIAN/(preinst|postinst|prerm|postrm)$'; then
+            echo "Unexpected package maintainer script found." >&2
+            exit 1
+          fi
+          echo "Package metadata and payload validation: OK"
+
+      - name: Upload Debian package
+        uses: actions/upload-artifact@v4
+        with:
+          name: node-core-os-gui_1.5.6-1_arm64
+          path: dist/node-core-os-gui_1.5.6-1_arm64.deb
+          if-no-files-found: error
+          retention-days: 30
+
+# Build is pinned to the current feature branch head; package artifacts are validated before upload.
