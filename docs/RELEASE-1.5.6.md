@@ -30,7 +30,7 @@ No checksum files, platform/architecture variants, duplicate BIOS packages or th
 - Automated GNU/Linux packaging targets Ubuntu 24.04 x86_64.
 - Non-root Linux install/update checks include Ubuntu 24.04, Debian 13 and Fedora 44.
 - Termux uses Android ARM64 native packages; physical-device smoke testing remains separate from CI.
-- HashPaper and P2P Contracts are suspended and excluded; skipped checks are not successful.
+- HashPaper and P2P Contracts are included in the source/application scope but remain suspended and PENDING; they are excluded from approved functionality claims. Skipped checks are not successful.
 - No worldwide peer discovery, production global rendezvous, human identity verification, production anti-bot or deployed ZK system is claimed.
 
 ## Required before publication
