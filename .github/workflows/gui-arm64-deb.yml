@@ -45,7 +45,7 @@ jobs:
           test -f node_core/config.py
           bash -n packaging/build-gui-deb.sh
           python3 -m py_compile packaging/gui/gui.py packaging/gui/services.py
-          PYTHONPATH="$GITHUB_WORKSPACE" python3 - <<'PY'
+          PYTHONPATH="$GITHUB_WORKSPACE/packaging/gui:$GITHUB_WORKSPACE" python3 - <<'PY'
           import tkinter
           from node_core.runtime import NodeRuntime
           import importlib.util
@@ -53,7 +53,7 @@ jobs:
           module = importlib.util.module_from_spec(spec)
           spec.loader.exec_module(module)
           assert hasattr(module, "NodeCoreGUI")
-          from packaging.gui.services import DesktopServices
+          from services import DesktopServices
           assert hasattr(DesktopServices, "content_records")
           print("Tkinter, NodeRuntime, DesktopServices and GUI imports: OK")
           PY
