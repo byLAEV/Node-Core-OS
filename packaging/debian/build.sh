@@ -7,8 +7,9 @@ ARCH=$(dpkg --print-architecture 2>/dev/null || true)
 command -v dpkg-deb >/dev/null 2>&1 || { echo "dpkg-deb is required." >&2; exit 1; }
 WORK="$ROOT/.deb-build/node-core-os"; OUT="$ROOT/dist"
 rm -rf "$WORK"
-mkdir -p "$WORK/usr/lib/node-core-os" "$WORK/usr/bin" "$WORK/usr/share/applications" "$WORK/usr/share/icons/hicolor/scalable/apps" "$WORK/DEBIAN" "$OUT"
+mkdir -p "$WORK/usr/lib/node-core-os" "$WORK/usr/lib/node-core-os/packaging" "$WORK/usr/bin" "$WORK/usr/share/applications" "$WORK/usr/share/icons/hicolor/scalable/apps" "$WORK/DEBIAN" "$OUT"
 cp -R "$ROOT/src/node_core_os" "$WORK/usr/lib/node-core-os/"
+install -m 0755 "$ROOT/packaging/debian/install-kubo.sh" "$WORK/usr/lib/node-core-os/packaging/install-kubo.sh"
 cat > "$WORK/usr/bin/node-core-os" <<'LAUNCHER'
 #!/bin/sh
 set -eu
@@ -55,6 +56,9 @@ chmod 0644 "$WORK/usr/share/applications/node-core-os.desktop" "$WORK/usr/share/
 cat > "$WORK/DEBIAN/postinst" <<'POSTINST'
 #!/bin/sh
 set -e
+if [ "$1" = configure ]; then
+    /usr/lib/node-core-os/packaging/install-kubo.sh
+fi
 if command -v update-desktop-database >/dev/null 2>&1; then update-desktop-database -q /usr/share/applications || true; fi
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true; fi
 exit 0
