@@ -574,22 +574,8 @@ update_application() (
   mkdir -p "$NODE_CORE_APP_DIR" || return 1
   cp -R "$source"/. "$NODE_CORE_APP_DIR"/ || return 1
   rm -rf "$NODE_CORE_APP_DIR/.git" || return 1
-  # HashPaper is a separate application and is not part of Node Core OS 1.4.0.
-  rm -rf "$NODE_CORE_APP_DIR/applications/hashpaper" "$NODE_CORE_APP_DIR/applications/p2p_contracts" || return 1
-  rm -f "$NODE_CORE_APP_DIR/installer/hashpaper-install.sh" "$NODE_CORE_APP_DIR/installer/hashpaper-update.sh"
-  rm -f "$NODE_CORE_APP_DIR/installer/opentimestamps-server-install.sh"
-  rm -f "$NODE_CORE_APP_DIR/installer/tests/hashpaper-install.sh" "$NODE_CORE_APP_DIR/installer/tests/hashpaper-update.sh"
-  rm -f "$NODE_CORE_APP_DIR/docs/HASHPAPER.md" "$NODE_CORE_APP_DIR/docs/HASHPAPER-FUNCTIONAL-MANIFEST.md"
-  rm -f "$NODE_CORE_APP_DIR/tests/test_hashpaper_storage_layout.py"
-  rm -f "$NODE_CORE_APP_DIR/.github/workflows/hashpaper-opentimestamps-live.yml" "$NODE_CORE_APP_DIR/.github/workflows/hashpaper-python-matrix.yml"
-  rm -f "$NODE_CORE_APP_DIR/docs/P2P-CONTRACTS-APPLICATION-STRUCTURE.md" \
-    "$NODE_CORE_APP_DIR/docs/P2P-CONTRACTS-BTC-REQUEST-PROTOTYPE.md" \
-    "$NODE_CORE_APP_DIR/docs/P2P-CONTRACTS-DEVELOPMENT-PLAN.md" \
-    "$NODE_CORE_APP_DIR/docs/P2P-CONTRACTS-PUBLIC-MANIFEST-PROTOCOL.md" \
-    "$NODE_CORE_APP_DIR/docs/P2P-CONTRACTS-SCHEMAS.md" \
-    "$NODE_CORE_APP_DIR/docs/P2P-CONTRACTS-TECHNICAL-AUDIT.md"
-  rm -f "$NODE_CORE_APP_DIR/.github/workflows/three-independent-ubuntu-p2p-contracts.yml" \
-    "$NODE_CORE_APP_DIR/.github/workflows/three-independent-ubuntu-p2p-e2e.yml"
+  # Preserve HashPaper and P2P Contracts source, documentation and tests as PENDING modules.
+  # Their runtime entry points remain disabled until their own acceptance suites pass.
 
   [[ -f "$NODE_CORE_APP_DIR/requirements.txt" ]] || {
     printf 'Update is missing requirements.txt; refusing activation.\n' >&2
@@ -598,7 +584,7 @@ update_application() (
   ensure_python_environment || return 1
   local python_environment="$NODE_CORE_DATA_DIR/runtime/node-core-venv"
 
-  # P2P Contracts is suspended and removed from the installed runtime.
+  # P2P Contracts remains pending; its application-specific test suite is not run by the core updater.
   python3 - "$NODE_CORE_APP_DIR/VERSION" <<'PY'
 import re
 import sys
