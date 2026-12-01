@@ -12,7 +12,7 @@ install -m 0644 "$ROOT/packaging/gui/control" "$PKG/DEBIAN/control"
 install -m 0755 "$ROOT/packaging/gui/node-core-os-gui" "$PKG/usr/bin/node-core-os-gui"
 install -m 0644 "$ROOT/packaging/gui/node-core-os-gui.desktop" "$PKG/usr/share/applications/node-core-os-gui.desktop"
 mkdir -p "$PKG/opt/node-core-os-gui/app"
-for item in main.py node_core applications installer docs tests requirements.txt VERSION; do
+for item in main.py node_core applications installer docs tests tools requirements.txt VERSION; do
     if [ -e "$ROOT/$item" ]; then cp -a "$ROOT/$item" "$PKG/opt/node-core-os-gui/app/"; fi
 done
 dpkg-deb --root-owner-group --build --uniform-compression "$PKG" "$OUT/node-core-os-gui_1.5.6-1_arm64.deb"
