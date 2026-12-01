@@ -1,9 +1,11 @@
 Package: node-core-os
-Version: 1.6.1
+Version: 1.6.2
 Section: utils
 Priority: optional
 Architecture: arm64
-Depends: python3, ca-certificates, curl, tar, coreutils
+Depends: python3 (>= 3.10), ca-certificates, curl, tar, coreutils, grep
 Maintainer: Node Core OS byLAEV
 Description: Node Core OS local-first runtime and desktop Kubo manager
- Python runtime, local desktop interface, and optional Kubo/IPFS adapter.
+ Python 3.10+ runtime, loopback-only desktop interface, and verified Kubo/IPFS
+ ARM64 installation. Kubo is installed from the official release and verified
+ against its published SHA-256 digest during package configuration.
