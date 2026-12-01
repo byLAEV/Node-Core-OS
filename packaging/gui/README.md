@@ -121,3 +121,8 @@ bash "$HOME/.node-core/app/tools/diagnose-lindesk.sh"
 ```
 
 It records the Linux/Android environment, architecture, libc, Python versions, private cryptography self-test, runtime compatibility, Kubo executable/version, repository initialization and local RPC reachability. It does not change system packages, start or stop daemons, or modify the IPFS repository.
+
+
+## Engine inventory and proof boundaries
+
+See [Functional validation inventory](../../docs/FUNCTIONAL-VALIDATION-1.5.6.md) for the original engine map, dependencies, existing unit-test evidence, pending application modules and acceptance gates. It explicitly separates implementation and mocked tests from live Kubo and LinDesk ARM64 proof.
