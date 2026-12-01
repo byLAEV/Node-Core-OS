@@ -246,7 +246,7 @@ jobs:
           cmp -s "$test_content" "$recovered"
           printf "Node Core E2E CID: %s\n" "$cid"
 
-      - name: Test real updater preserves Node Core user data and excludes HashPaper
+      - name: Test real updater preserves Node Core data and pending application source
         env:
           HOME: ${{ runner.temp }}/node-core-home-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.service_mode }}
           NODE_CORE_DATA_DIR: ${{ runner.temp }}/node-core-home-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.service_mode }}/.node-core
