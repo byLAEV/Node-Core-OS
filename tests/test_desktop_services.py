@@ -110,9 +110,13 @@ class DesktopServicesTests(unittest.TestCase):
             self.assertNotIn('rm -rf "$NODE_CORE_APP_DIR/applications/hashpaper"', script)
             self.assertIn("PENDING", script)
 
-    def test_suspended_apps_are_pending_not_approved(self):
-        self.assertEqual([x["state"] for x in self.service.applications_status()],
-            ["PENDING", "PENDING"])
+    def test_suspended_apps_are_pending_and_report_source_test_presence(self):
+        for module in ("hashpaper", "p2p_contracts"):
+            (self.root / "app" / "applications" / module / "tests").mkdir(parents=True)
+        result = self.service.applications_status()
+        self.assertEqual([x["state"] for x in result], ["PENDING", "PENDING"])
+        self.assertTrue(all(x["source_present"] for x in result))
+        self.assertTrue(all(x["tests_present"] for x in result))
 
 
 if __name__ == "__main__":
