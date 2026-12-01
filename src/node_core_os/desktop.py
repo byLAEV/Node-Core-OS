@@ -2,7 +2,7 @@
 import argparse, json, mimetypes, os, secrets, threading, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit, unquote
+from urllib.parse import urlsplit, unquote, parse_qs
 from .kubo import KuboError, KuboManager
 
 DATA_DIR=Path(os.environ.get("NODE_CORE_DATA_DIR",Path.home()/".local/share/node-core-os")).expanduser()
@@ -39,6 +39,20 @@ def create_handler(token,manager):
             if path=="/api/pins":
                 try:self.send_json(200,{"pins":manager.pin_list()})
                 except Exception as e:self.send_json(503,{"error":str(e)})
+                return
+            if path=="/api/files/get":
+                cid=parse_qs(urlsplit(self.path).query).get("cid",[""])[0]
+                try:
+                    payload=manager.cat(cid)
+                    self.send_response(200)
+                    self.send_header("Content-Type","application/octet-stream")
+                    self.send_header("Content-Disposition", "attachment; filename=node-core-content.bin")
+                    self.send_header("Content-Length",str(len(payload)))
+                    self.send_header("Cache-Control","no-store")
+                    self.end_headers()
+                    self.wfile.write(payload)
+                except (ValueError,KuboError,OSError) as exc:
+                    self.send_json(400,{"error":str(exc)})
                 return
             if path=="/api/registry":
                 p=DATA_DIR/"registry/content.json"
