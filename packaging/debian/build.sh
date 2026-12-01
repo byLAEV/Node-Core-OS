@@ -7,11 +7,13 @@ ARCH=$(dpkg --print-architecture 2>/dev/null || true)
 command -v dpkg-deb >/dev/null 2>&1 || { echo "dpkg-deb is required." >&2; exit 1; }
 WORK="$ROOT/.deb-build/node-core-os"; OUT="$ROOT/dist"
 rm -rf "$WORK"
-mkdir -p "$WORK/usr/lib/node-core-os" "$WORK/usr/lib/node-core-os/packaging" "$WORK/usr/bin" "$WORK/usr/share/applications" "$WORK/usr/share/icons/hicolor/scalable/apps" "$WORK/DEBIAN" "$OUT"
+mkdir -p "$WORK/usr/lib/node-core-os" "$WORK/usr/lib/node-core-os/packaging" "$WORK/usr/bin" "$WORK/usr/share/applications" "$WORK/usr/share/icons/hicolor/scalable/apps" "$WORK/usr/share/node-core-os" "$WORK/DEBIAN" "$OUT"
 cp -R "$ROOT/src/node_core_os" "$WORK/usr/lib/node-core-os/"
 install -m 0755 "$ROOT/packaging/debian/install-kubo.sh" "$WORK/usr/lib/node-core-os/packaging/install-kubo.sh"
+install -m 0644 "$ROOT/packaging/debian/dependency-manifest.json" "$WORK/usr/share/node-core-os/dependency-manifest.json"
 # Fail the build if the Kubo bootstrap is missing or has invalid shell syntax.
 sh -n "$ROOT/packaging/debian/install-kubo.sh"
+python3 -m json.tool "$ROOT/packaging/debian/dependency-manifest.json" >/dev/null
 
 cat > "$WORK/usr/bin/node-core-os" <<'LAUNCHER'
 #!/bin/sh
@@ -82,5 +84,6 @@ CONTENTS=$(dpkg-deb -c "$OUT/node-core-os_${VERSION}_arm64.deb")
 printf "%s\n" "$CONTENTS" | grep -q "./usr/lib/node-core-os/packaging/install-kubo.sh"
 printf "%s\n" "$CONTENTS" | grep -q "./usr/share/applications/node-core-os.desktop"
 printf "%s\n" "$CONTENTS" | grep -q "./usr/share/icons/hicolor/scalable/apps/node-core-os.svg"
+printf "%s\n" "$CONTENTS" | grep -q "./usr/share/node-core-os/dependency-manifest.json"
 (cd "$OUT" && sha256sum "node-core-os_${VERSION}_arm64.deb" > "node-core-os_${VERSION}_arm64.deb.sha256")
 echo "Package created: $OUT/node-core-os_${VERSION}_arm64.deb"
