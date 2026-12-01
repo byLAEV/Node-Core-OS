@@ -1,7 +1,44 @@
 #!/bin/sh
 set -eu
+
 if [ "$(id -u)" -eq 0 ]; then
     printf '%s\n' "Node Core OS GUI is user-only. Launch it as your normal user, without sudo." >&2
     exit 1
 fi
-exec python3 /usr/lib/node-core-os-gui/gui.py "$@"
+
+DATA_DIR="${NODE_CORE_DATA_DIR:-$HOME/.node-core}"
+APP_SOURCE="/opt/node-core-os-gui/app"
+APP_DIR="$DATA_DIR/app"
+PYTHON="$DATA_DIR/runtime/node-core-venv/bin/python"
+
+export NODE_CORE_DATA_DIR="$DATA_DIR"
+export NODE_CORE_CONFIG="$DATA_DIR/config.json"
+
+if [ -f "$APP_DIR/VERSION" ]; then
+    INSTALLED_VERSION="$(tr -d '\r\n' < "$APP_DIR/VERSION")"
+    if [ "$INSTALLED_VERSION" != "1.5.6" ]; then
+        printf 'Node Core OS %s is already installed in %s.\n' "$INSTALLED_VERSION" "$DATA_DIR" >&2
+        printf 'This desktop package targets 1.5.6 and will not replace another release.\n' >&2
+        printf 'To run 1.5.6 in an isolated data directory, use:\n' >&2
+        printf '  NODE_CORE_DATA_DIR="$HOME/.node-core-1.5.6" node-core-os-gui\n' >&2
+        exit 1
+    fi
+else
+    printf '%s\n' "First launch: installing the original Node Core OS 1.5.6 runtime."
+    printf '%s\n' "The canonical installer will verify Python dependencies and Kubo before the GUI starts."
+    bash "$APP_SOURCE/installer/install.sh"
+fi
+
+if [ ! -x "$PYTHON" ]; then
+    printf 'Node Core private Python runtime is missing: %s\n' "$PYTHON" >&2
+    printf 'Repair the 1.5.6 runtime with its canonical installer; the GUI will not use a different system Python.\n' >&2
+    exit 1
+fi
+
+if [ ! -f "$APP_DIR/node_core/runtime.py" ]; then
+    printf 'Node Core OS runtime source is missing from %s.\n' "$APP_DIR" >&2
+    exit 1
+fi
+
+export PYTHONPATH="$APP_DIR${PYTHONPATH:+:$PYTHONPATH}"
+exec "$PYTHON" /usr/lib/node-core-os-gui/gui.py "$@"
