@@ -175,11 +175,13 @@ grep -qx 'IDENTITY_PROFILE_RELEASE = "1.2.2"' "$NODE_CORE_DATA_DIR/app/node_core
 printf 'Updater happy-path application check passed.\\n'
 grep -qx '1111111111111111111111111111111111111111' "$NODE_CORE_DATA_DIR/runtime/node-core-commit"
 test ! -e "$NODE_CORE_DATA_DIR/bin/hashpaper"
-test ! -e "$NODE_CORE_DATA_DIR/app/applications/hashpaper"
-test ! -e "$NODE_CORE_DATA_DIR/app/applications/p2p_contracts"
-test ! -e "$NODE_CORE_DATA_DIR/app/docs/P2P-CONTRACTS-TECHNICAL-AUDIT.md"
-test ! -e "$NODE_CORE_DATA_DIR/app/.github/workflows/three-independent-ubuntu-p2p-contracts.yml"
-test ! -e "$NODE_CORE_DATA_DIR/app/.github/workflows/three-independent-ubuntu-p2p-e2e.yml"
+test -f "$NODE_CORE_DATA_DIR/app/applications/hashpaper/main.py"
+test -f "$NODE_CORE_DATA_DIR/app/applications/p2p_contracts/main.py"
+grep -q 'updated HashPaper' "$NODE_CORE_DATA_DIR/app/applications/hashpaper/main.py"
+grep -q 'fixture P2P Contracts' "$NODE_CORE_DATA_DIR/app/applications/p2p_contracts/main.py"
+test -f "$NODE_CORE_DATA_DIR/app/docs/P2P-CONTRACTS-TECHNICAL-AUDIT.md"
+test -f "$NODE_CORE_DATA_DIR/app/.github/workflows/three-independent-ubuntu-p2p-contracts.yml"
+test -f "$NODE_CORE_DATA_DIR/app/.github/workflows/three-independent-ubuntu-p2p-e2e.yml"
 printf 'Updater happy-path commit marker check passed.\\n'
 
 # Verify Kubo, its repository, local storage, and configuration remain untouched.
