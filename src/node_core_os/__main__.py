@@ -16,7 +16,7 @@ def main():
     desktop.add_argument("--no-browser",action="store_true",help="Do not open a browser automatically")
     args=parser.parse_args()
     if args.command=="status":
-        print(json.dumps({"name":"Node Core OS","version":"1.6.1","data_dir":str(APP_DIR),"initialized":APP_DIR.is_dir()},indent=2));return 0
+        print(json.dumps({"name":"Node Core OS","version":"1.6.2","data_dir":str(APP_DIR),"initialized":APP_DIR.is_dir()},indent=2));return 0
     if args.command=="init":
         for name in ("storage","config","registry","uploads"):(APP_DIR/name).mkdir(parents=True,exist_ok=True)
         print("Initialized local data directory:",APP_DIR);return 0
