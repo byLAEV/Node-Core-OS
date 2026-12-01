@@ -95,9 +95,9 @@ def create_handler(token,manager):
             except (ValueError,KuboError,OSError,json.JSONDecodeError) as exc:self.send_json(400,{"error":str(exc)})
     return Handler
 
-def main():
+def main(argv=None):
     if hasattr(os,"geteuid") and os.geteuid()==0:raise SystemExit("Run as normal user; sudo/root is not supported.")
-    parser=argparse.ArgumentParser(description="Node Core OS desktop");parser.add_argument("--port",type=int,default=0);parser.add_argument("--no-browser",action="store_true");args=parser.parse_args()
+    parser=argparse.ArgumentParser(description="Node Core OS desktop");parser.add_argument("--port",type=int,default=0);parser.add_argument("--no-browser",action="store_true");args=parser.parse_args(argv)
     DATA_DIR.mkdir(parents=True,exist_ok=True);c=load_config()
     manager=KuboManager(c["ipfs_executable"],Path(c["ipfs_repo_path"]).expanduser(),c["ipfs_api"],c["ipfs_profile"])
     token=secrets.token_urlsafe(32)
