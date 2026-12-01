@@ -17,12 +17,16 @@ class DesktopServices:
             "id": "hashpaper",
             "name": "HashPaper",
             "state": "PENDING",
+            "source_path": "applications/hashpaper",
+            "tests_path": "applications/hashpaper/tests",
             "reason": "Suspended in the 1.5.6 release contract; included in desktop scope, not certified.",
         },
         {
             "id": "p2p_contracts",
             "name": "P2P Contracts",
             "state": "PENDING",
+            "source_path": "applications/p2p_contracts",
+            "tests_path": "applications/p2p_contracts/tests",
             "reason": "Suspended in the 1.5.6 release contract; included in desktop scope, not certified.",
         },
     )
@@ -221,5 +225,12 @@ class DesktopServices:
             "data_policy": "Local-first; IPFS publication requires an explicit operator action.",
         }
 
-    def applications_status(self) -> list[dict[str, str]]:
-        return [dict(item) for item in self.APPLICATIONS]
+    def applications_status(self) -> list[dict[str, Any]]:
+        app_root = Path(self.runtime.config.data_dir) / "app"
+        result = []
+        for item in self.APPLICATIONS:
+            record: dict[str, Any] = dict(item)
+            record["source_present"] = (app_root / record["source_path"]).is_dir()
+            record["tests_present"] = (app_root / record["tests_path"]).is_dir()
+            result.append(record)
+        return result
