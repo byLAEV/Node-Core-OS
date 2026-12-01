@@ -6,10 +6,12 @@ on:
       - main
       - "feature/**"
       - feat/github-pages-node-binding
+      - feat/gui-deb-1.5.6
   pull_request:
     branches:
       - main
       - feat/bios-functional-menus-packaging
+      - release/1.5.6
   workflow_dispatch:
 
 permissions:
@@ -288,13 +290,14 @@ jobs:
           printf '5858956bf88e457077ea57b7a75c2b9dac1ea897\n' > "$NODE_CORE_DATA_DIR/runtime/node-core-commit"
           printf 'y\n' | "$NODE_CORE_DATA_DIR/bin/node-core-update"
 
-          test ! -e "$NODE_CORE_DATA_DIR/app/applications/hashpaper"
-          test ! -e "$NODE_CORE_DATA_DIR/app/applications/p2p_contracts"
-          test ! -e "$NODE_CORE_DATA_DIR/app/installer/opentimestamps-server-install.sh"
-          test ! -e "$NODE_CORE_DATA_DIR/app/docs/P2P-CONTRACTS-APPLICATION-STRUCTURE.md"
-          test ! -e "$NODE_CORE_DATA_DIR/app/docs/P2P-CONTRACTS-TECHNICAL-AUDIT.md"
-          test ! -e "$NODE_CORE_DATA_DIR/app/.github/workflows/three-independent-ubuntu-p2p-contracts.yml"
-          test ! -e "$NODE_CORE_DATA_DIR/app/.github/workflows/three-independent-ubuntu-p2p-e2e.yml"
+          test -f "$NODE_CORE_DATA_DIR/app/applications/hashpaper/main.py"
+          test -f "$NODE_CORE_DATA_DIR/app/applications/hashpaper/tests/test_documents.py"
+          test -f "$NODE_CORE_DATA_DIR/app/applications/p2p_contracts/main.py"
+          test -f "$NODE_CORE_DATA_DIR/app/applications/p2p_contracts/tests/test_service.py"
+          test -f "$NODE_CORE_DATA_DIR/app/docs/P2P-CONTRACTS-TECHNICAL-AUDIT.md"
+          test -f "$NODE_CORE_DATA_DIR/app/.github/workflows/three-independent-ubuntu-p2p-contracts.yml"
+          test -f "$NODE_CORE_DATA_DIR/app/.github/workflows/three-independent-ubuntu-p2p-e2e.yml"
+          test ! -e "$NODE_CORE_DATA_DIR/bin/hashpaper"
           test -x "$NODE_CORE_DATA_DIR/bin/node-core"
           test -x "$NODE_CORE_DATA_DIR/bin/node-core-update"
           test "$(sha256sum "$NODE_CORE_DATA_DIR/hashpaper/documents/upgrade-preservation.md" | awk '{print $1}')" = "$document_hash"
