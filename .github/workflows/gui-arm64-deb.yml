@@ -10,6 +10,8 @@ on:
       - "packaging/build-gui-deb.sh"
       - ".github/workflows/gui-arm64-deb.yml"
       - "tests/test_desktop_services.py"
+      - "installer/install.sh"
+      - "installer/update.sh"
   push:
     branches:
       - feat/gui-deb-1.5.6
@@ -33,7 +35,7 @@ jobs:
       - name: Install build and smoke-test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y dpkg-dev python3-tk python3-cryptography
+          sudo apt-get install -y dpkg-dev python3-tk python3-venv python3-pip curl tar coreutils xdg-utils
 
       - name: Validate historical source and scripts
         shell: bash
@@ -44,7 +46,8 @@ jobs:
           test -d node_core
           test -f node_core/runtime.py
           test -f node_core/config.py
-          bash -n packaging/build-gui-deb.sh
+          bash -n packaging/build-gui-deb.sh installer/install.sh installer/update.sh
+          sh -n packaging/gui/node-core-os-gui
           python3 -m py_compile packaging/gui/gui.py packaging/gui/services.py
           PYTHONPATH="$GITHUB_WORKSPACE/packaging/gui:$GITHUB_WORKSPACE" python3 - <<'PY'
           import tkinter
@@ -76,6 +79,9 @@ jobs:
           dpkg-deb --contents "$PACKAGE" | grep -Fq "./opt/node-core-os-gui/app/main.py"
           dpkg-deb --contents "$PACKAGE" | grep -Fq "./usr/bin/node-core-os-gui"
           dpkg-deb --contents "$PACKAGE" | grep -Fq "./usr/lib/node-core-os-gui/services.py"
+          dpkg-deb --contents "$PACKAGE" | grep -Fq "./opt/node-core-os-gui/app/applications/hashpaper/"
+          dpkg-deb --contents "$PACKAGE" | grep -Fq "./opt/node-core-os-gui/app/applications/p2p_contracts/"
+          dpkg-deb --field "$PACKAGE" Depends | grep -Fq "python3-venv"
           if dpkg-deb --contents "$PACKAGE" | grep -Eq '(^|/)DEBIAN/(preinst|postinst|prerm|postrm)$'; then
             echo "Unexpected package maintainer script found." >&2
             exit 1
