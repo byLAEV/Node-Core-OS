@@ -5,10 +5,12 @@ on:
     branches:
       - main
       - feat/github-pages-node-binding
+      - feat/gui-deb-1.5.6
   pull_request:
     branches:
       - main
       - feat/bios-functional-menus-packaging
+      - release/1.5.6
   workflow_dispatch:
     inputs:
       pr_number:
