@@ -19,6 +19,11 @@ class DesktopTests(unittest.TestCase):
    from node_core_os.kubo import KuboManager,KuboError
    with self.assertRaises(KuboError):KuboManager("missing-ipfs",repo,"http://127.0.0.1:5001").initialize()
    self.assertEqual((repo/"valuable").read_text(),"keep")
+ def test_cid_validation_rejects_malformed_values(self):
+  from node_core_os.kubo import KuboManager
+  self.assertEqual(KuboManager._validate_cid("QmYwAPJzv5CZsnAzt8auVTL7JY7u7Qh7Z7X8JY7u7Qh7Z7X8JY7u7Q"), "QmYwAPJzv5CZsnAzt8auVTL7JY7u7Qh7Z7X8JY7u7Qh7Z7X8JY7u7Q")
+  for value in ("", "not-a-cid", "../etc/passwd", "bBAD!CID"):
+   with self.assertRaises(ValueError):KuboManager._validate_cid(value)
  def test_missing_kubo_is_reported(self):
   with tempfile.TemporaryDirectory() as h:
    from node_core_os.kubo import KuboManager
