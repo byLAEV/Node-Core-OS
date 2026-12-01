@@ -7,10 +7,15 @@ from .kubo import KuboError, KuboManager
 
 DATA_DIR=Path(os.environ.get("NODE_CORE_DATA_DIR",Path.home()/".local/share/node-core-os")).expanduser()
 CONFIG_FILE=DATA_DIR/"config.json"
-DEFAULTS={"data_dir":str(DATA_DIR),"local_storage_path":str(DATA_DIR/"storage"),"ipfs_repo_path":str(DATA_DIR/"ipfs"),"ipfs_api":"http://127.0.0.1:5001","ipfs_executable":"ipfs","ipfs_profile":""}
+DEFAULTS={"data_dir":str(DATA_DIR),"local_storage_path":str(DATA_DIR/"storage"),"ipfs_repo_path":str(DATA_DIR/"ipfs"),"ipfs_api":"http://127.0.0.1:5001","ipfs_executable":"/usr/lib/node-core-os/bin/ipfs","ipfs_profile":""}
 
 def load_config():
-    return {**DEFAULTS,**(json.loads(CONFIG_FILE.read_text()) if CONFIG_FILE.exists() else {})}
+    config = {**DEFAULTS, **(json.loads(CONFIG_FILE.read_text()) if CONFIG_FILE.exists() else {})}
+    managed_binary = Path("/usr/lib/node-core-os/bin/ipfs")
+    # Upgrade legacy configs that stored only the PATH name "ipfs".
+    if config.get("ipfs_executable") == "ipfs" and managed_binary.is_file():
+        config["ipfs_executable"] = str(managed_binary)
+    return config
 
 def save_registry(record):
     path=DATA_DIR/"registry/content.json";path.parent.mkdir(parents=True,exist_ok=True)
@@ -21,7 +26,7 @@ def save_registry(record):
 
 def create_handler(token,manager):
     class Handler(BaseHTTPRequestHandler):
-        server_version="NodeCoreDesktop/1.6.1"
+        server_version="NodeCoreDesktop/1.6.2"
         def log_message(self,fmt,*args):print("[Node Core OS] "+(fmt%args))
         def send_json(self,status,value):
             body=json.dumps(value,ensure_ascii=False).encode();self.send_response(status)
@@ -35,7 +40,7 @@ def create_handler(token,manager):
             path=urlsplit(self.path).path
             if path=="/api/session":self.send_json(200,{"token":token});return
             if path=="/api/status":
-                s=manager.status();self.send_json(200,{"application":"Node Core OS","version":"1.6.1","data_dir":str(DATA_DIR),"kubo":s.__dict__,"api":manager.api,"repo_path":str(manager.repo_path)});return
+                s=manager.status();self.send_json(200,{"application":"Node Core OS","version":"1.6.2","data_dir":str(DATA_DIR),"kubo":s.__dict__,"api":manager.api,"repo_path":str(manager.repo_path)});return
             if path=="/api/pins":
                 try:self.send_json(200,{"pins":manager.pin_list()})
                 except Exception as e:self.send_json(503,{"error":str(e)})
