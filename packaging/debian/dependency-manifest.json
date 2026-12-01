@@ -1,0 +1,182 @@
+{
+  "schema_version": "1.0.0",
+  "product": {
+    "name": "Node Core OS",
+    "version": "1.6.2",
+    "target": "debian-linux-arm64"
+  },
+  "policy": {
+    "source_of_truth": "This manifest describes what the installer must prepare and separates active 1.6.x runtime from archived 1.5.6 capabilities.",
+    "install_only_active_dependencies": true,
+    "no_system_python_pip": true,
+    "preserve_user_data": true,
+    "privileged_phase": "Debian package configuration may install the verified system binary; application runtime and Kubo daemon run as the logged-in user."
+  },
+  "active_runtime": {
+    "python": {
+      "package": "python3",
+      "minimum": "3.10",
+      "reason": "CLI and loopback desktop HTTP service"
+    },
+    "python_modules": {
+      "source": "Python standard library",
+      "modules": [
+        "argparse",
+        "dataclasses",
+        "hashlib",
+        "http.server",
+        "ipaddress",
+        "json",
+        "mimetypes",
+        "os",
+        "pathlib",
+        "secrets",
+        "shutil",
+        "subprocess",
+        "threading",
+        "time",
+        "urllib",
+        "webbrowser"
+      ],
+      "third_party": []
+    },
+    "desktop_assets": {
+      "source": "DEB payload",
+      "files": [
+        "src/node_core_os/web/index.html",
+        "src/node_core_os/web/app.js",
+        "src/node_core_os/web/style.css"
+      ],
+      "browser": "Use browser available in desktop environment; do not install a second browser automatically."
+    },
+    "kubo": {
+      "version": "0.43.2",
+      "architecture": "linux-arm64",
+      "source": "https://github.com/ipfs/kubo/releases/download/v0.43.2/kubo_v0.43.2_linux-arm64.tar.gz",
+      "sha256": "5a9115f2d2ce64c60c3a9d0743c3e47d723bcd9b0fff76af730eab0b49c0be62",
+      "executable": "/usr/lib/node-core-os/bin/ipfs",
+      "install_script": "packaging/debian/install-kubo.sh",
+      "user_repository": "~/.local/share/node-core-os/ipfs",
+      "api_bind": "127.0.0.1",
+      "install_requires_root": "Debian postinst only",
+      "runtime_requires_root": false
+    },
+    "debian_packages": [
+      {
+        "name": "python3",
+        "minimum": "3.10",
+        "reason": "Active application runtime"
+      },
+      {
+        "name": "ca-certificates",
+        "reason": "TLS validation for official downloads"
+      },
+      {
+        "name": "curl",
+        "reason": "Kubo release download"
+      },
+      {
+        "name": "tar",
+        "reason": "Extract official Kubo archive"
+      },
+      {
+        "name": "coreutils",
+        "reason": "sha256sum, install, mktemp, mv and filesystem utilities"
+      },
+      {
+        "name": "grep",
+        "reason": "Architecture and version checks"
+      }
+    ],
+    "commands_used_by_installer": [
+      "dpkg",
+      "curl",
+      "tar",
+      "sha256sum",
+      "install",
+      "mktemp",
+      "grep",
+      "mv"
+    ],
+    "commands_used_by_runtime": [
+      "python3",
+      "browser"
+    ]
+  },
+  "archived_1_5_6": {
+    "source_documents": [
+      "historial/docs/DEPENDENCIES.md",
+      "historial/requirements.txt",
+      "historial/installer/lib/dependencies.sh",
+      "historial/installer/lib/kubo.sh"
+    ],
+    "status": "not imported into active 1.6.x package; install when corresponding original engines are ported and enabled",
+    "core_python_dependencies": [
+      {
+        "name": "cryptography",
+        "requirement": ">=42.0.0",
+        "purpose": "Ed25519 identity, certificates, TLS, signed policy and secure messaging"
+      }
+    ],
+    "installer_tools": [
+      "bash",
+      "python3>=3.10",
+      "tar",
+      "sha512sum",
+      "awk",
+      "find",
+      "grep",
+      "sed",
+      "stat",
+      "realpath",
+      "mktemp",
+      "nohup",
+      "curl-or-wget"
+    ],
+    "optional_or_separate_components": [
+      {
+        "name": "OpenTimestamps client",
+        "version": "0.7.2",
+        "purpose": "Timestamping workflows",
+        "status": "separate optional venv; not core runtime"
+      },
+      {
+        "name": "OpenTimestamps server",
+        "purpose": "Calendar server",
+        "status": "optional server; not required for public calendar client use"
+      },
+      {
+        "name": "Node.js",
+        "minimum": "20",
+        "purpose": "Eulora2 transponder application",
+        "status": "application-specific; do not install for desktop core"
+      },
+      {
+        "name": "Git",
+        "purpose": "Development/source checkout",
+        "status": "not required by installed desktop runtime"
+      }
+    ],
+    "historical_kubo": {
+      "version": "0.43.1",
+      "status": "superseded by active desktop package pin 0.43.2"
+    }
+  },
+  "planned_engine_dependencies": [
+    {
+      "module": "Identity / Ed25519 / JWS / certificates / P2P TLS",
+      "dependency": "cryptography>=42.0.0",
+      "status": "must be activated with engine port and private venv/wheel verification"
+    },
+    {
+      "module": "HashPaper timestamp workflows",
+      "dependency": "opentimestamps-client==0.7.2",
+      "status": "separate optional component; install only when enabled"
+    },
+    {
+      "module": "Eulora2 Transponder",
+      "dependency": "Node.js>=20",
+      "status": "isolated application dependency; not global core dependency"
+    }
+  ]
+}
