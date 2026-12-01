@@ -9,6 +9,7 @@ on:
       - "packaging/gui/**"
       - "packaging/build-gui-deb.sh"
       - ".github/workflows/gui-arm64-deb.yml"
+      - "tests/test_desktop_services.py"
   push:
     branches:
       - feat/gui-deb-1.5.6
@@ -63,6 +64,7 @@ jobs:
           ast.parse(Path("packaging/gui/gui.py").read_text(encoding="utf-8"))
           print("GUI Python syntax: OK")
           PY
+          PYTHONPATH="$GITHUB_WORKSPACE" python3 -m unittest discover -s tests -p "test_desktop_services.py" -v
 
       - name: Build and inspect ARM64 Debian package
         run: |
