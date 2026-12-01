@@ -39,4 +39,4 @@ Only `.github/workflows/bios-release-packages.yml` may package and publish a rel
 
 The publishing workflow uploads exactly the two `.tar.gz` archives and verifies the Release contains exactly two assets. Checksums are in the Release notes, not separate downloadable files.
 
-HashPaper and P2P Contracts remain excluded from installable packages while suspended.
+HashPaper and P2P Contracts source, documentation and tests are bundled and preserved by the 1.5.6 desktop application installer. Their launchers and runtime activation remain disabled while their status is PENDING; neither is counted as an approved feature.
