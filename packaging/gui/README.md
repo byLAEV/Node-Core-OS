@@ -110,3 +110,14 @@ A successful DEB build is not a successful device test. A successful module impo
 The 1.5.6 installer and updater now preserve the original HashPaper and P2P Contracts source, documentation and test suites in the installed application tree. The CLI application menu remains suspended, and the desktop Applications panel reports both as `PENDING`. No HashPaper or P2P Contracts feature is counted as approved until its original application test suite and live integration gates pass.
 
 The desktop package launcher refuses root execution and refuses to overwrite a different installed Node Core OS version. It always launches the private interpreter created by the canonical installer; it does not silently fall back to a possibly incompatible system Python.
+
+
+## LinDesk terminal diagnostics
+
+The package bundles the read-only diagnostic script `tools/diagnose-lindesk.sh`. After installing Node Core OS 1.5.6, run:
+
+```sh
+bash "$HOME/.node-core/app/tools/diagnose-lindesk.sh"
+```
+
+It records the Linux/Android environment, architecture, libc, Python versions, private cryptography self-test, runtime compatibility, Kubo executable/version, repository initialization and local RPC reachability. It does not change system packages, start or stop daemons, or modify the IPFS repository.
