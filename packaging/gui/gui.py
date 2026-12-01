@@ -34,6 +34,7 @@ class NodeCoreGUI(tk.Tk):
         self.runtime = NodeRuntime()
         self.services = DesktopServices(self.runtime)
         self._closing = False
+        self._runtime_booted = False
         self.protocol("WM_DELETE_WINDOW", self.close)
 
         header = ttk.Frame(self, padding=12)
@@ -344,7 +345,9 @@ class NodeCoreGUI(tk.Tk):
     def refresh_all(self):
         def run():
             try:
-                self.runtime.boot()
+                if not self._runtime_booted:
+                    self.runtime.boot()
+                    self._runtime_booted = True
                 values = {
                     "Overview": self.overview_report(),
                     "BIOS": self.bios_report(),
