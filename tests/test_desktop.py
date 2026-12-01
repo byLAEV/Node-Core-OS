@@ -23,6 +23,12 @@ class DesktopTests(unittest.TestCase):
   from node_core_os.kubo import KuboManager
   for value in ("", "not-a-cid", "../etc/passwd", "bBAD!CID"):
    with self.assertRaises(ValueError):KuboManager._validate_cid(value)
+ def test_kubo_api_rejects_non_loopback_host(self):
+  from node_core_os.kubo import KuboManager
+  with tempfile.TemporaryDirectory() as h:
+   with self.assertRaises(ValueError):KuboManager("ipfs",Path(h)/"repo","http://0.0.0.0:5001")
+   with self.assertRaises(ValueError):KuboManager("ipfs",Path(h)/"repo","https://example.com:5001")
+   KuboManager("ipfs",Path(h)/"repo","http://127.0.0.1:5001")
  def test_missing_kubo_is_reported(self):
   with tempfile.TemporaryDirectory() as h:
    from node_core_os.kubo import KuboManager
