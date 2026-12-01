@@ -1,3 +1,5 @@
+> **Application status: PENDING.** HashPaper source, documentation and tests are retained in the Node Core OS 1.5.6 desktop application scope, but the CLI Applications entry and automatic launcher remain disabled. This functional specification describes the implementation and acceptance criteria; it does not mean HashPaper is an approved or active feature. Reactivation requires a separate decision and a passing application test matrix.
+
 # HashPaper for Node Core OS
 
 ## Normative functional manifest
