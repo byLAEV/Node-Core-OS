@@ -7,7 +7,7 @@ from .kubo import KuboError, KuboManager
 
 DATA_DIR=Path(os.environ.get("NODE_CORE_DATA_DIR",Path.home()/".local/share/node-core-os")).expanduser()
 CONFIG_FILE=DATA_DIR/"config.json"
-DEFAULTS={"data_dir":str(DATA_DIR),"local_storage_path":str(DATA_DIR/"storage"),"ipfs_repo_path":str(DATA_DIR/"ipfs"),"ipfs_api":"http://127.0.0.1:5001","ipfs_executable":"ipfs","ipfs_profile":"unixfs-v1-2025"}
+DEFAULTS={"data_dir":str(DATA_DIR),"local_storage_path":str(DATA_DIR/"storage"),"ipfs_repo_path":str(DATA_DIR/"ipfs"),"ipfs_api":"http://127.0.0.1:5001","ipfs_executable":"ipfs","ipfs_profile":""}
 
 def load_config():
     return {**DEFAULTS,**(json.loads(CONFIG_FILE.read_text()) if CONFIG_FILE.exists() else {})}
