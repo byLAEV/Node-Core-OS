@@ -1,10 +1,10 @@
 # Node Core OS GUI 1.5.6 — ARM64 Debian package
 
-This branch adds a separately named Debian package, `node-core-os-gui`, so it cannot downgrade, replace, or conflict with the existing `node-core-os` CLI package.
+This branch adds a separately named ARM64 Debian desktop package, `node-core-os-gui`. It does not replace the existing CLI package or run Node Core as root.
 
 ## Important implementation boundary
 
-The current GUI is a desktop frontend/launcher. It provides a graphical status panel, opens local storage and the Kubo repository, and launches the original Node Core OS BIOS/menu in a desktop terminal. It does **not** yet reimplement every CLI menu and submenu as native graphical screens. The CLI remains the authoritative interface and is bundled unchanged.
+The GUI is an administrative frontend to the original Node Core OS 1.5.6 runtime. It uses the same user-owned data directory, private Python virtual environment, Kubo executable/repository and original service managers as the terminal application. The GUI does not create a second runtime or IPFS repository. Some BIOS submenus and the two suspended applications remain pending migration to native GUI controls.
 
 The source is pinned to the historical Git tag `v1.5.6`, not the repository's newer `main` branch. The package build verifies that the checked-out `VERSION` is exactly `1.5.6`.
 
@@ -34,7 +34,7 @@ node-core-os-gui
 
 Do not launch the GUI with `sudo`. The launcher refuses UID 0. It does not invoke sudo, apt, dpkg, or system package managers.
 
-The package is ARM64-only and does not depend on or replace `node-core-os`. It bundles the v1.5.6 source under `/opt/node-core-os-gui/app`; user data remains under `~/.node-core`.
+The package is ARM64-only. It bundles the v1.5.6 source, installer, tests and application modules under `/opt/node-core-os-gui/app`; user data remains under `~/.node-core` by default. On first launch, the desktop launcher runs the canonical `installer/install.sh` as the regular user. That installer creates the private Python environment, installs and verifies `cryptography>=42.0.0`, downloads and verifies Kubo v0.43.1 for GNU/Linux ARM64, initializes the shared repository, starts Kubo and verifies the original runtime before the GUI opens. The DEB package manager installs only declared host packages; the application installer never invokes apt or sudo. If a different Node Core OS version is already installed in the selected data directory, the launcher refuses to overwrite it. Use `NODE_CORE_DATA_DIR="$HOME/.node-core-1.5.6" node-core-os-gui` to create an isolated 1.5.6 runtime.
 
 ## Current validation
 
@@ -103,3 +103,10 @@ Never overwrite an existing Kubo repository without an explicit migration plan. 
 The desktop facade tests are in `tests/test_desktop_services.py`. CI must validate Python syntax, imports, facade unit tests, DEB metadata and payload. Target-device validation must additionally test installation and graphical execution on ARM64 LinDesk, live Kubo status and daemon lifecycle, storage create/list/read, CID add/retrieve, pin/unpin, local My Life entry, explicit publication and identity association.
 
 A successful DEB build is not a successful device test. A successful module import is not proof that operations work against a live Kubo daemon. Keep the PR in draft until the target-device gate is complete.
+
+
+## Preserving pending applications
+
+The 1.5.6 installer and updater now preserve the original HashPaper and P2P Contracts source, documentation and test suites in the installed application tree. The CLI application menu remains suspended, and the desktop Applications panel reports both as `PENDING`. No HashPaper or P2P Contracts feature is counted as approved until its original application test suite and live integration gates pass.
+
+The desktop package launcher refuses root execution and refuses to overwrite a different installed Node Core OS version. It always launches the private interpreter created by the canonical installer; it does not silently fall back to a possibly incompatible system Python.
