@@ -10,6 +10,9 @@ rm -rf "$WORK"
 mkdir -p "$WORK/usr/lib/node-core-os" "$WORK/usr/lib/node-core-os/packaging" "$WORK/usr/bin" "$WORK/usr/share/applications" "$WORK/usr/share/icons/hicolor/scalable/apps" "$WORK/DEBIAN" "$OUT"
 cp -R "$ROOT/src/node_core_os" "$WORK/usr/lib/node-core-os/"
 install -m 0755 "$ROOT/packaging/debian/install-kubo.sh" "$WORK/usr/lib/node-core-os/packaging/install-kubo.sh"
+# Fail the build if the Kubo bootstrap is missing or has invalid shell syntax.
+sh -n "$ROOT/packaging/debian/install-kubo.sh"
+
 cat > "$WORK/usr/bin/node-core-os" <<'LAUNCHER'
 #!/bin/sh
 set -eu
@@ -75,5 +78,9 @@ cp "$ROOT/packaging/debian/control" "$WORK/DEBIAN/control"
 sed -i "s/^Version:.*/Version: $VERSION/" "$WORK/DEBIAN/control"
 dpkg-deb --root-owner-group --build "$WORK" "$OUT/node-core-os_${VERSION}_arm64.deb"
 dpkg-deb --info "$OUT/node-core-os_${VERSION}_arm64.deb"
+CONTENTS=$(dpkg-deb -c "$OUT/node-core-os_${VERSION}_arm64.deb")
+printf "%s\n" "$CONTENTS" | grep -q "./usr/lib/node-core-os/packaging/install-kubo.sh"
+printf "%s\n" "$CONTENTS" | grep -q "./usr/share/applications/node-core-os.desktop"
+printf "%s\n" "$CONTENTS" | grep -q "./usr/share/icons/hicolor/scalable/apps/node-core-os.svg"
 (cd "$OUT" && sha256sum "node-core-os_${VERSION}_arm64.deb" > "node-core-os_${VERSION}_arm64.deb.sha256")
 echo "Package created: $OUT/node-core-os_${VERSION}_arm64.deb"
