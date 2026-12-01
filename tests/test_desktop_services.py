@@ -100,6 +100,16 @@ class DesktopServicesTests(unittest.TestCase):
         result = self.service.associate_identity_with_node()
         self.assertEqual(result["node_id"], "peer-test")
 
+    def test_installer_preserves_pending_application_sources(self):
+        root = Path(__file__).resolve().parents[1]
+        for relative in ("applications/hashpaper", "applications/p2p_contracts"):
+            self.assertTrue((root / relative).is_dir())
+        for relative in ("installer/install.sh", "installer/update.sh"):
+            script = (root / relative).read_text(encoding="utf-8")
+            self.assertNotIn('rm -rf "$NODE_CORE_DATA_DIR/app/applications/hashpaper"', script)
+            self.assertNotIn('rm -rf "$NODE_CORE_APP_DIR/applications/hashpaper"', script)
+            self.assertIn("PENDING", script)
+
     def test_suspended_apps_are_pending_not_approved(self):
         self.assertEqual([x["state"] for x in self.service.applications_status()],
             ["PENDING", "PENDING"])
