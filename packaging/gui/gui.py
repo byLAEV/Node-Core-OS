@@ -11,13 +11,14 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
-APP_ROOT = Path("/opt/node-core-os-gui/app")
-if APP_ROOT.is_dir():
-    sys.path.insert(0, str(APP_ROOT))
-    sys.path.insert(0, str(APP_ROOT / "packaging" / "gui"))
-else:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
+DATA_DIR = Path(os.environ.get("NODE_CORE_DATA_DIR", str(Path.home() / ".node-core"))).expanduser()
+APP_ROOT = DATA_DIR / "app"
+if not (APP_ROOT / "node_core" / "runtime.py").is_file():
+    APP_ROOT = Path("/opt/node-core-os-gui/app")
+if not (APP_ROOT / "node_core" / "runtime.py").is_file():
+    APP_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(APP_ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from node_core.runtime import NodeRuntime
 from services import DesktopServices
