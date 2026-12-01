@@ -35,7 +35,7 @@ class AddedContent:
 class KuboManager:
     """Unprivileged Kubo adapter using an isolated, explicitly configured repo."""
     def __init__(self, executable: str, repo_path: Path, api: str,
-                 profile: str = "unixfs-v1-2025") -> None:
+                 profile: str = "") -> None:
         self.executable = executable
         self.repo_path = Path(repo_path).expanduser()
         self.api = api.rstrip("/")
@@ -184,8 +184,9 @@ class KuboManager:
     @staticmethod
     def _validate_cid(cid: str) -> str:
         value = cid.strip()
-        if not value or "/" in value or " " in value or not (value.startswith("Qm") or
-            (value.startswith("b") and all(c in "abcdefghijklmnopqrstuvwxyz234567" for c in value))):
+        valid_v0 = value.startswith("Qm") and len(value) == 46 and all(c in "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz" for c in value)
+        valid_v1 = value.startswith("b") and len(value) >= 10 and all(c in "abcdefghijklmnopqrstuvwxyz234567" for c in value)
+        if not (valid_v0 or valid_v1):
             raise ValueError("Enter a valid CIDv0 or base32 CIDv1")
         return value
 
