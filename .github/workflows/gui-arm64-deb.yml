@@ -44,7 +44,7 @@ jobs:
           test -f node_core/runtime.py
           test -f node_core/config.py
           bash -n packaging/build-gui-deb.sh
-          python3 -m py_compile packaging/gui/gui.py
+          python3 -m py_compile packaging/gui/gui.py packaging/gui/services.py
           PYTHONPATH="$GITHUB_WORKSPACE" python3 - <<'PY'
           import tkinter
           from node_core.runtime import NodeRuntime
@@ -53,7 +53,9 @@ jobs:
           module = importlib.util.module_from_spec(spec)
           spec.loader.exec_module(module)
           assert hasattr(module, "NodeCoreGUI")
-          print("Tkinter, NodeRuntime and GUI module imports: OK")
+          from packaging.gui.services import DesktopServices
+          assert hasattr(DesktopServices, "content_records")
+          print("Tkinter, NodeRuntime, DesktopServices and GUI imports: OK")
           PY
           python3 - <<'PY'
           from pathlib import Path
@@ -71,6 +73,7 @@ jobs:
           test "$(dpkg-deb --field "$PACKAGE" Architecture)" = "arm64"
           dpkg-deb --contents "$PACKAGE" | grep -Fq "./opt/node-core-os-gui/app/main.py"
           dpkg-deb --contents "$PACKAGE" | grep -Fq "./usr/bin/node-core-os-gui"
+          dpkg-deb --contents "$PACKAGE" | grep -Fq "./usr/lib/node-core-os-gui/services.py"
           if dpkg-deb --contents "$PACKAGE" | grep -Eq '(^|/)DEBIAN/(preinst|postinst|prerm|postrm)$'; then
             echo "Unexpected package maintainer script found." >&2
             exit 1
