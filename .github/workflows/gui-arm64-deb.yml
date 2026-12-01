@@ -19,6 +19,9 @@ on:
       - "packaging/gui/**"
       - "packaging/build-gui-deb.sh"
       - ".github/workflows/gui-arm64-deb.yml"
+      - "tests/test_desktop_services.py"
+      - "installer/install.sh"
+      - "installer/update.sh"
 
 permissions:
   contents: read
