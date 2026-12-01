@@ -2,12 +2,13 @@
 from dataclasses import dataclass
 import json
 import os
+import ipaddress
 from pathlib import Path
 import shutil
 import subprocess
 import time
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 
@@ -38,6 +39,15 @@ class KuboManager:
                  profile: str = "") -> None:
         self.executable = executable
         self.repo_path = Path(repo_path).expanduser()
+        parsed_api = urlsplit(api)
+        if parsed_api.scheme != "http" or not parsed_api.hostname or parsed_api.username or parsed_api.password:
+            raise ValueError("Kubo API must be an HTTP loopback URL")
+        try:
+            loopback = parsed_api.hostname == "localhost" or ipaddress.ip_address(parsed_api.hostname).is_loopback
+        except ValueError:
+            loopback = False
+        if not loopback:
+            raise ValueError("Kubo administrative API must remain on localhost")
         self.api = api.rstrip("/")
         self.profile = profile
         self.pid_path = self.repo_path / "node-core.pid"
