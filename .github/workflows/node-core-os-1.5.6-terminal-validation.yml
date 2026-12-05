@@ -1,0 +1,224 @@
+name: Node Core OS 1.5.6 — Full Terminal Functional Validation
+
+on:
+  push:
+    branches:
+      - main
+      - feature/desktop-kubo-integration
+  pull_request:
+    branches:
+      - main
+      - feature/desktop-kubo-integration
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: node-core-1-5-6-validation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  core-regression:
+    name: "1.5.6 core regression — Python ${{ matrix.python }}"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.12"]
+    defaults:
+      run:
+        shell: bash
+        working-directory: historial
+    steps:
+      - name: Checkout exact source revision
+        uses: actions/checkout@v4
+      - name: Configure Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "${{ matrix.python }}"
+      - name: Install declared 1.5.6 runtime dependencies
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check -r requirements.txt
+      - name: Verify cryptographic runtime and compatibility contract
+        run: |
+          set -euo pipefail
+          python -m node_core.security.crypto_health --json
+          python -m node_core.compatibility --mode diagnose --json
+      - name: Compile every shipped Python module and test
+        run: |
+          set -euo pipefail
+          python -m compileall -q main.py node_core tests applications tools
+      - name: Run complete 1.5.6 Python regression suite
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s tests -v
+      - name: Publish core test summary
+        if: always()
+        run: |
+          {
+            echo "### 1.5.6 Python regression"
+            echo "- Python: ${{ matrix.python }}"
+            echo "- Source: historial/ (release 1.5.6)"
+            echo "- Result: see preceding test steps"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  installer-and-terminal-contract:
+    name: "Installer, update, recovery and terminal compatibility"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: historial
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate all installer shell syntax
+        run: |
+          set -euo pipefail
+          while IFS= read -r script; do bash -n "$script"; done < <(find installer -type f -name '*.sh' -print | sort)
+      - name: Run installer safety, detection, dependency and preservation tests
+        run: |
+          set -euo pipefail
+          bash installer/tests/syntax.sh
+          bash installer/tests/user-context.sh
+          bash installer/tests/compatibility.sh
+          bash installer/tests/detect-installation.sh
+          bash installer/tests/manifest.sh
+          bash installer/tests/plan.sh
+          bash installer/tests/apply.sh
+          bash installer/tests/update-preservation.sh
+          bash installer/tests/kubo-download-sources.sh
+          bash installer/tests/termux-update-preservation.sh
+          bash installer/tests/termux-installer.sh
+          bash installer/tests/offline-updater-e2e.sh
+      - name: Validate NCTCL JSON schema and manifest
+        run: |
+          set -euo pipefail
+          python -m json.tool compatibility/manifest.json >/dev/null
+          python -m json.tool schemas/compatibility-manifest.schema.json >/dev/null
+          python -m node_core.compatibility --mode diagnose --json
+      - name: Enforce non-root contract
+        run: |
+          set -euo pipefail
+          test "$(id -u)" -ne 0
+          ! grep -R -nE '(^|[[:space:]])sudo([[:space:]]|$)' installer/install.sh installer/update.sh installer/uninstall.sh installer/lib
+
+  linux-distribution-install-update:
+    name: "${{ matrix.name }} — non-root install/update/recovery"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Ubuntu 24.04
+            image: ubuntu:24.04
+            os_id: ubuntu
+          - name: Debian 13
+            image: debian:13
+            os_id: debian
+          - name: Fedora 44
+            image: fedora:44
+            os_id: fedora
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build isolated distro image from the 1.5.6 test Dockerfile
+        run: |
+          set -euo pipefail
+          docker build --build-arg BASE_IMAGE="${{ matrix.image }}" --file historial/ci/linux/Dockerfile --tag "node-core-156:${{ matrix.os_id }}" .
+      - name: Run full lifecycle as an ordinary user
+        env:
+          EXPECTED_OS_ID: ${{ matrix.os_id }}
+          NODE_CORE_BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          set -euo pipefail
+          home_dir="$RUNNER_TEMP/node-core-156-${{ matrix.os_id }}-home"
+          mkdir -p "$home_dir"
+          chmod 700 "$home_dir"
+          docker run --rm --network host \
+            --user 1001:1001 \
+            --volume "$GITHUB_WORKSPACE:/workspace:ro" \
+            --volume "$home_dir:/home/nodecore" \
+            --env EXPECTED_OS_ID \
+            --env NODE_CORE_BRANCH \
+            --env PROJECT_ROOT=/workspace/historial \
+            --env HOME=/home/nodecore \
+            --env NODE_CORE_DATA_DIR=/home/nodecore/.node-core \
+            --env RUNNER_TEMP=/tmp \
+            node-core-156:${{ matrix.os_id }} \
+            bash /workspace/historial/ci/linux/run-user-e2e.sh
+
+  kubo-real-network:
+    name: "Real Kubo — three independent nodes, mesh and content exchange"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+        working-directory: historial
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enforce ordinary-user execution
+        run: test "$(id -u)" -ne 0
+      - name: Verify Kubo multi-node integration script
+        run: bash -n installer/tests/three-kubo-nodes.sh
+      - name: Start three real Kubo nodes and verify mesh/content transfer
+        env:
+          KUBO_VERSION: "0.43.1"
+        run: |
+          set -euo pipefail
+          bash installer/tests/three-kubo-nodes.sh
+      - name: Preserve diagnostic evidence
+        if: failure()
+        run: |
+          echo "Kubo mesh failed. Preserve the complete runner output and Kubo logs; do not classify this as a passing integration." >> "$GITHUB_STEP_SUMMARY"
+
+  termux-compatibility:
+    name: "Termux ARM64 compatibility contract (Linux-hosted fixtures)"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: historial
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test native Termux detection and pkg-only dependency preparation
+        run: bash installer/tests/termux-installer.sh
+      - name: Test Termux update and Kubo repository preservation
+        run: bash installer/tests/termux-update-preservation.sh
+      - name: Test Termux remote Kubo read helper
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check -r requirements.txt
+          python -m unittest discover -s tests -p 'test_termux_remote_kubo_read.py' -v
+      - name: State physical-device boundary
+        run: |
+          {
+            echo "### Termux validation boundary"
+            echo "Linux-hosted fixtures passed only the simulated Termux compatibility contract."
+            echo "A physical Android ARM64 Termux device test is still required for native pkg packages, cryptography, Kubo daemon/API, and update preservation."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  release-scope-audit:
+    name: "Release 1.5.6 scope and excluded modules audit"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify declared release scope is explicit
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fq 'HashPaper and P2P Contracts are suspended and excluded' historial/docs/RELEASE-1.5.6.md
+          grep -Fq 'No worldwide native peer discovery' historial/docs/RELEASE-NOTES-1.5.6.md
+          grep -Fq 'Exactly one installer and one updater' historial/docs/RELEASE-NOTES-1.5.6.md || grep -Fq 'exactly two' historial/docs/RELEASE-NOTES-1.5.6.md
+          echo "Release claims are checked against the 1.5.6 release documents, not inferred from archived source directories." >> "$GITHUB_STEP_SUMMARY"
